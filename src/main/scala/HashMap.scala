@@ -1,0 +1,68 @@
+import scala.reflect.ClassTag
+
+final case class HashMap[K, V: ClassTag](
+    initialCapacity: Int = 128,
+    loadFactor: Float = 0.75f
+):
+  private var capacity: Int = initialCapacity
+  private var keys: Array[Option[K]] = new Array[Option[K]](capacity)
+  private var values: Array[Option[V]] = new Array[Option[V]](capacity)
+  private var entries: Int = 0
+
+  def isEmpty: Boolean = entries == 0
+  def size: Int = entries
+
+  def get(k: K): Option[V] =
+    val hash = k.hashCode()
+    var pos = hash % capacity
+    if values(pos) == null then None
+    else {
+      while (keys(pos) != Some(k)) {
+        pos = (pos + 1) % capacity
+      }
+      values(pos)
+    }
+
+  def remove(k: K): Unit =
+    val hash = k.hashCode()
+    var pos = hash % capacity
+    if values(pos) != null
+    then {
+      while (keys(pos) != Some(k)) {
+        pos = (pos + 1) % capacity
+      }
+      values(pos) = null
+      entries = entries - 1
+    }
+
+  def put(k: K, v: V): Unit =
+    val hash = k.hashCode()
+    var pos = hash % capacity
+    while (keys(pos) != null) {
+      pos = (pos + 1) % capacity
+    }
+    keys(pos) = Some(k)
+    values(pos) = Some(v)
+    entries = entries + 1
+
+    rebalance()
+
+  private def rebalance(): Unit =
+    if entries >= capacity * loadFactor then
+      val oldKeys = keys
+      val oldValues = values
+      capacity = capacity * 2
+      entries = 0
+      keys = new Array[Option[K]](capacity)
+      values = new Array[Option[V]](capacity)
+      for i <- 0 until oldKeys.length do
+        if oldKeys(i) != null then put(oldKeys(i).get, oldValues(i).get)
+
+  override def toString: String =
+    keys
+      .zip(values.zipWithIndex)
+      .filterNot(_._1 == null)
+      .mkString("HashMap(", ", ", ")")
+
+object HashMap:
+  def empty[K, V: ClassTag]: HashMap[K, V] = HashMap()
