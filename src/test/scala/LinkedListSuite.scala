@@ -13,4 +13,10 @@ class LinkedListSuite extends munit.FunSuite {
   test("tail of non-empty list") {
     assert(("hi" :: "bye" :: LLNil).tail == "bye" :: LLNil)
   }
+
+  test("foldLeft") {
+    val ll = "hi" :: "bye" :: LLNil
+    val result = ll.foldLeft("")((acc, s) => acc + s)
+    assert(result == "hibye")
+  }
 }
