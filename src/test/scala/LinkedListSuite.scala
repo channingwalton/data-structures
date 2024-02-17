@@ -19,4 +19,10 @@ class LinkedListSuite extends munit.FunSuite {
     val result = ll.foldLeft("")((acc, s) => acc + s)
     assert(result == "hibye")
   }
+
+  test("foldLeft with empty list") {
+    val ll = LLNil
+    val result = ll.foldLeft("")((acc, s) => acc + s)
+    assert(result == "")
+  }
 }
