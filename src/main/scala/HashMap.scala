@@ -39,7 +39,7 @@ final case class HashMap[K, V: ClassTag](
     var pos = hash % capacity
     while (keys(pos) != null) {
       pos = (pos + 1) % capacity
-    }
+    } // stuff
     keys(pos) = Some(k)
     values(pos) = Some(v)
     entries = entries + 1
