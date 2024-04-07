@@ -16,12 +16,11 @@ final case class HashMap[K, V: ClassTag](
     val hash = k.hashCode()
     var pos = hash % capacity
     if values(pos) == null then None
-    else {
+    else
       while (keys(pos) != Some(k)) {
         pos = (pos + 1) % capacity
       }
       values(pos)
-    }
 
   def remove(k: K): Unit =
     val hash = k.hashCode()
