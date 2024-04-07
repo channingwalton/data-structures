@@ -37,9 +37,8 @@ final case class HashMap[K, V: ClassTag](
   def put(k: K, v: V): Unit =
     val hash = k.hashCode()
     var pos = hash % capacity
-    while (keys(pos) != null) {
+    while (keys(pos) != null)
       pos = (pos + 1) % capacity
-    }
     keys(pos) = Some(k)
     values(pos) = Some(v)
     entries = entries + 1
