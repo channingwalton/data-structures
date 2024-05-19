@@ -19,6 +19,8 @@ class HashMapSuite extends munit.FunSuite:
 
     assert(hm.size == 1)
     assert(hm.get("B") == Some(2))
+
+    assert(hm.keySet == Set("B"), s"Expected Set(B), got ${hm.keySet}")
   }
 
   test("keys with same hashcode") {

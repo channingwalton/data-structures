@@ -1,6 +1,6 @@
 import scala.reflect.ClassTag
 
-final case class HashMap[K, V: ClassTag](
+final case class HashMap[K: ClassTag, V: ClassTag](
     initialCapacity: Int = 128,
     loadFactor: Float = 0.75f
 ):
@@ -31,8 +31,10 @@ final case class HashMap[K, V: ClassTag](
         pos = (pos + 1) % capacity
       }
       values(pos) = null
+      keys(pos) = null
       entries = entries - 1
     }
+    rebalance()
 
   def put(k: K, v: V): Unit =
     val hash = k.hashCode()
@@ -44,6 +46,9 @@ final case class HashMap[K, V: ClassTag](
     entries = entries + 1
 
     rebalance()
+
+  def keySet: Set[K] =
+    keys.collect { case Some(k) => k }.toSet
 
   private def rebalance(): Unit =
     if entries >= capacity * loadFactor then
@@ -63,4 +68,4 @@ final case class HashMap[K, V: ClassTag](
       .mkString("HashMap(", ", ", ")")
 
 object HashMap:
-  def empty[K, V: ClassTag]: HashMap[K, V] = HashMap()
+  def empty[K: ClassTag, V: ClassTag]: HashMap[K, V] = HashMap()
