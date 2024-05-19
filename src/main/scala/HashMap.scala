@@ -44,7 +44,6 @@ final case class HashMap[K: ClassTag, V: ClassTag](
     keys(pos) = Some(k)
     values(pos) = Some(v)
     entries = entries + 1
-
     rebalance()
 
   def keySet: Set[K] =
