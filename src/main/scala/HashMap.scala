@@ -17,17 +17,20 @@ final case class HashMap[K: ClassTag, V: ClassTag](
     var pos = hash % capacity
     if values(pos) == null then None
     else
-      while (keys(pos) != Some(k)) {
+      while (!containsKeyAt(k, pos)) {
         pos = (pos + 1) % capacity
       }
       values(pos)
+
+  private def containsKeyAt(k: K, pos: Int): Boolean =
+    keys(pos).contains(k)
 
   def remove(k: K): Unit =
     val hash = k.hashCode()
     var pos = hash % capacity
     if values(pos) != null
     then {
-      while (keys(pos) != Some(k)) {
+      while (!containsKeyAt(k, pos)) {
         pos = (pos + 1) % capacity
       }
       values(pos) = null
@@ -57,7 +60,7 @@ final case class HashMap[K: ClassTag, V: ClassTag](
       entries = 0
       keys = new Array[Option[K]](capacity)
       values = new Array[Option[V]](capacity)
-      for i <- 0 until oldKeys.length do
+      for i <- oldKeys.indices do
         if oldKeys(i) != null then put(oldKeys(i).get, oldValues(i).get)
 
   override def toString: String =
