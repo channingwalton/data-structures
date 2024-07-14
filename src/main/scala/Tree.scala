@@ -10,6 +10,17 @@ sealed trait Tree[+A]:
     case Branch(value, left, right) =>
       left.inOrder ++ List(value) ++ right.inOrder
 
+  def preOrder: List[A] = this match
+    case Leaf(value) => List(value)
+    case Branch(value, left, right) =>
+      List(value) ++ left.preOrder ++ right.preOrder
+
+  def postOrder: List[A] = this match
+    case Leaf(value) => List(value)
+    case Branch(value, left, right) =>
+      left.postOrder ++ right.postOrder ++ List(value)
+
+
 final case class Leaf[A](value: A) extends Tree[A]
 final case class Branch[A](value: A, left: Tree[A], right: Tree[A])
     extends Tree[A]
