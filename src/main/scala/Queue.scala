@@ -2,6 +2,7 @@ import scala.reflect.ClassTag
 
 // a circular queue
 final class Queue[A: ClassTag](maxLength: Int):
+  assert(maxLength > 0, "maxLength must be > 0")
   private val queue = new Array[A](maxLength)
   private var front: Int = -1
   private var rear: Int = -1

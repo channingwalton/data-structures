@@ -20,7 +20,6 @@ sealed trait Tree[+A]:
     case Branch(value, left, right) =>
       left.postOrder ++ right.postOrder ++ List(value)
 
-
 final case class Leaf[A](value: A) extends Tree[A]
 final case class Branch[A](value: A, left: Tree[A], right: Tree[A])
     extends Tree[A]
