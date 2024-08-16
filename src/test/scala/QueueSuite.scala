@@ -20,7 +20,7 @@ class QueueSuite extends munit.FunSuite:
     val q = new Queue[Int](2)
     assert(q.dequeue() == None)
   }
-  
+
   test("cannot construct queue with size < 1") {
     intercept[AssertionError] {
       val _ = new Queue[Int](0)
