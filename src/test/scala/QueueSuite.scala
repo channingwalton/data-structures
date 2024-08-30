@@ -11,9 +11,18 @@ class QueueSuite extends munit.FunSuite:
   test("cannot enqueue full buffer") {
     val q = new Queue[Int](2)
     val _ = q.enqueue(1).enqueue(2)
-    intercept[IllegalStateException] {
+    val _ = intercept[IllegalStateException] {
       val _ = q.enqueue(3)
     }
+    // Check that the queue still contains the original elements
+    assert(q.dequeue() == Some(1))
+    assert(q.dequeue() == Some(2))
+    assert(q.dequeue() == None)
+    // Ensure we can enqueue again after dequeueing
+    val _ = q.enqueue(4)
+    assert(q.dequeue() == Some(4))
+
+    assert
   }
 
   test("cannot dequeue empty buffer") {
