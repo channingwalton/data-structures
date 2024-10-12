@@ -11,17 +11,24 @@ case class Problem(initialState: State, goalState: State, actions: Set[Action])
 
 // STRIPS planner
 def stripsPlan(problem: Problem, maxDepth: Int = 1000): Option[List[Action]] =
-  def loop(currentState: State, plan: List[Action], depth: Int): Option[List[Action]] =
+  def loop(
+      currentState: State,
+      plan: List[Action],
+      depth: Int
+  ): Option[List[Action]] =
     if depth >= maxDepth then None // Prevent infinite loops
     else if isGoalReached(currentState, problem.goalState) then Some(plan)
     else
-      val applicableActions = getApplicableActions(currentState, problem.actions)
+      val applicableActions =
+        getApplicableActions(currentState, problem.actions)
       if applicableActions.isEmpty then None // No solution found
       else
-        applicableActions.iterator.flatMap { action =>
-          val newState = applyAction(currentState, action)
-          loop(newState, plan :+ action, depth + 1)
-        }.nextOption()
+        applicableActions.iterator
+          .flatMap { action =>
+            val newState = applyAction(currentState, action)
+            loop(newState, plan :+ action, depth + 1)
+          }
+          .nextOption()
 
   loop(problem.initialState, List.empty, 0)
 

@@ -33,7 +33,9 @@ class STRIPSTest extends FunSuite {
     assertEquals(applyAction(initialState, action), expectedState)
   }
 
-  test("applyAction should correctly handle both positive and negative effects") {
+  test(
+    "applyAction should correctly handle both positive and negative effects"
+  ) {
     val initialState = State(Set("A", "B", "C"))
     val action = Action("action", Set("A"), Set("D", "not_B", "E"))
     val expectedState = State(Set("A", "C", "D", "E", "not_B"))
