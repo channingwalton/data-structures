@@ -20,7 +20,7 @@ case class Action(
 
 case class Problem(
     initialStates: States,
-    goalStates: States
+    goalReached: States => Boolean
 )
 
 def stripsPlan(
@@ -34,8 +34,7 @@ def stripsPlan(
       depth: Int
   ): Set[(List[Action], States)] =
     if depth >= maxDepth then Set.empty
-    else if isGoalReached(currentStates, problem.goalStates) then
-      Set((plan, currentStates))
+    else if problem.goalReached(currentStates) then Set((plan, currentStates))
     else
       getApplicableActions(currentStates, actions)
         .flatMap { action =>
@@ -47,9 +46,6 @@ def stripsPlan(
         }
 
   loop(problem.initialStates, List.empty, 0)
-
-def isGoalReached(currentState: States, goalState: States): Boolean =
-  goalState == currentState
 
 def getApplicableActions(states: States, actions: Set[Action]): Set[Action] =
   actions.filter(action => action.preconditions(states))

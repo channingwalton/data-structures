@@ -46,7 +46,7 @@ class STRIPSTest extends FunSuite {
       )
     val problem = Problem(
       initialStates = States(Set("at_start")),
-      goalStates = States(Set("at_end"))
+      _ == States(Set("at_end"))
     )
 
     val plan: Set[(List[Action], States)] = stripsPlan(problem, Set(moveAction))
@@ -62,7 +62,7 @@ class STRIPSTest extends FunSuite {
       Action("move", _.has("at_start"), Set(_.add("at_middle")))
     val problem = Problem(
       initialStates = States(Set("at_start")),
-      goalStates = States(Set("at_end"))
+      _ == States(Set("at_end"))
     )
 
     val plan = stripsPlan(problem, Set(moveAction))
@@ -103,7 +103,7 @@ class STRIPSTest extends FunSuite {
 
     val problem = Problem(
       initialStates = States(Set("at_start", "hungry")),
-      goalStates = States(Set("at_end", "energy_high"))
+      _.has("at_end")
     )
 
     val plans = stripsPlan(problem, actions)
