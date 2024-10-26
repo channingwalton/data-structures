@@ -1,54 +1,56 @@
-// Define core components
 case class Action(
     name: String,
     preconditions: Set[String],
     effects: Set[String]
 )
 
-case class State(facts: Set[String])
+case class States(states: Set[String])
 
-case class Problem(initialState: State, goalState: State, actions: Set[Action])
+case class Problem(
+    initialStates: States,
+    goalStates: States,
+    actions: Set[Action]
+)
 
-// STRIPS planner
 def stripsPlan(
     problem: Problem,
     maxDepth: Int = 1000
-): Option[(List[Action], State)] =
+): Option[(List[Action], States)] =
   def loop(
-      currentState: State,
+      currentStates: States,
       plan: List[Action],
       depth: Int
-  ): Option[(List[Action], State)] =
+  ): Option[(List[Action], States)] =
     if depth >= maxDepth then None // Prevent infinite loops
-    else if isGoalReached(currentState, problem.goalState) then
-      Some((plan, currentState))
+    else if isGoalReached(currentStates, problem.goalStates) then
+      Some((plan, currentStates))
     else
       val applicableActions =
-        getApplicableActions(currentState, problem.actions)
+        getApplicableActions(currentStates, problem.actions)
       if applicableActions.isEmpty then None // No solution found
       else
         applicableActions.iterator
           .flatMap { action =>
-            val newState = applyAction(currentState, action)
-            loop(newState, plan :+ action, depth + 1)
+            val newStates = applyAction(currentStates, action)
+            loop(newStates, plan :+ action, depth + 1)
           }
           .nextOption()
 
-  val res = loop(problem.initialState, List.empty, 0)
-  res.map { case (plan, finalState) =>
-    (plan, State(finalState.facts.filterNot(_.startsWith("not_"))))
+  val res = loop(problem.initialStates, List.empty, 0)
+  res.map { case (plan, finalStates) =>
+    (plan, States(finalStates.states.filterNot(_.startsWith("not_"))))
   }
 
-def isGoalReached(currentState: State, goalState: State): Boolean =
-  goalState.facts.subsetOf(currentState.facts)
+def isGoalReached(currentState: States, goalState: States): Boolean =
+  goalState.states.subsetOf(currentState.states)
 
-def getApplicableActions(state: State, actions: Set[Action]): Set[Action] =
-  actions.filter(action => action.preconditions.subsetOf(state.facts))
+def getApplicableActions(states: States, actions: Set[Action]): Set[Action] =
+  actions.filter(action => action.preconditions.subsetOf(states.states))
 
-def applyAction(state: State, action: Action): State =
+def applyAction(states: States, action: Action): States =
   val (posEffects, negEffects) = action.effects.partition(!_.startsWith("not_"))
-  val removedFacts = negEffects.map(_.substring(4)) ++ posEffects
-  State((state.facts -- removedFacts) ++ action.effects)
+  val removedstates = negEffects.map(_.substring(4)) ++ posEffects
+  States((states.states -- removedstates) ++ action.effects)
 
 // Example usage
 @main def runStrips(): Unit =
@@ -71,13 +73,13 @@ def applyAction(state: State, action: Action): State =
   )
 
   val problem = Problem(
-    initialState = State(Set("at_start", "hungry")),
-    goalState = State(Set("at_end", "not_hungry")),
+    initialStates = States(Set("at_start", "hungry")),
+    goalStates = States(Set("at_end", "not_hungry")),
     actions = Set(moveAction, eatAction, fireAction)
   )
 
   stripsPlan(problem) match
-    case Some(plan, finalState) =>
+    case Some(plan, finalStates) =>
       println(s"Plan found: ${plan.map(_.name).mkString(", ")}")
-      println(s"Final state: ${finalState.facts.mkString(", ")}")
+      println(s"Final state: ${finalStates.states.mkString(", ")}")
     case None => println("No plan found")
