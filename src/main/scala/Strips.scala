@@ -6,22 +6,27 @@ object States:
   extension (states: States)
     def add(state: String): States = States(states + state)
     def remove(state: String): States = States(states - state)
+    def filterNot(pred: String => Boolean): States = States(
+      states.filterNot(pred)
+    )
+    def doesNotHave(state: String): Boolean = !has(state)
+    def has(entries: String*): Boolean = entries.toSet.subsetOf(states)
 
 case class Action(
     name: String,
-    preconditions: States,
+    preconditions: States => Boolean,
     effects: Set[States => States]
 )
 
 case class Problem(
     initialStates: States,
-    goalStates: States,
-    actions: Set[Action]
+    goalStates: States
 )
 
 def stripsPlan(
     problem: Problem,
-    maxDepth: Int = 1000
+    actions: Set[Action],
+    maxDepth: Int = 10
 ): Set[(List[Action], States)] =
   def loop(
       currentStates: States,
@@ -32,7 +37,7 @@ def stripsPlan(
     else if isGoalReached(currentStates, problem.goalStates) then
       Set((plan, currentStates))
     else
-      getApplicableActions(currentStates, problem.actions)
+      getApplicableActions(currentStates, actions)
         .flatMap { action =>
           loop(
             currentStates = applyAction(currentStates, action),
@@ -47,7 +52,7 @@ def isGoalReached(currentState: States, goalState: States): Boolean =
   goalState == currentState
 
 def getApplicableActions(states: States, actions: Set[Action]): Set[Action] =
-  actions.filter(action => action.preconditions.subsetOf(states))
+  actions.filter(action => action.preconditions(states))
 
 def applyAction(states: States, action: Action): States =
   action.effects.foldLeft(states)((acc, e) => e(acc))
