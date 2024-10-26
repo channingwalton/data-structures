@@ -1,10 +1,11 @@
 opaque type States = Set[String]
 object States:
   def apply(states: Set[String]): States = states
+  def apply(state: String*): States = States(state.toSet)
 
 case class Action(
     name: String,
-    preconditions: Set[String],
+    preconditions: States,
     effects: Set[String]
 )
 

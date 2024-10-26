@@ -3,8 +3,8 @@ import munit.FunSuite
 class STRIPSTest extends FunSuite {
 
   test("isGoalReached should return true when goal is reached") {
-    val currentState = States(Set("A", "B", "C"))
-    val goalState = States(Set("A", "B"))
+    val currentState = States("A", "B", "C")
+    val goalState = States("A", "B")
     assert(isGoalReached(currentState, goalState))
   }
 
@@ -16,9 +16,9 @@ class STRIPSTest extends FunSuite {
 
   test("getApplicableActions should return correct actions") {
     val state = States(Set("A", "B"))
-    val action1 = Action("action1", Set("A"), Set("C"))
-    val action2 = Action("action2", Set("C"), Set("D"))
-    val action3 = Action("action3", Set("B"), Set("E"))
+    val action1 = Action("action1", States("A"), Set("C"))
+    val action2 = Action("action2", States("C"), Set("D"))
+    val action3 = Action("action3", States("B"), Set("E"))
     val actions = Set(action1, action2, action3)
 
     val applicableActions = getApplicableActions(state, actions)
@@ -27,7 +27,7 @@ class STRIPSTest extends FunSuite {
 
   test("applyAction should correctly update state") {
     val initialState = States(Set("A", "B"))
-    val action = Action("action", Set("A"), Set("C", "not_A"))
+    val action = Action("action", States("A"), Set("C", "not_A"))
     val expectedState = States(Set("B", "C", "not_A"))
 
     assertEquals(applyAction(initialState, action), expectedState)
@@ -37,7 +37,7 @@ class STRIPSTest extends FunSuite {
     "applyAction should correctly handle both positive and negative effects"
   ) {
     val initialState = States(Set("A", "B", "C"))
-    val action = Action("action", Set("A"), Set("D", "not_B", "E"))
+    val action = Action("action", States("A"), Set("D", "not_B", "E"))
     val expectedState = States(Set("A", "C", "not_B", "D", "E"))
 
     assertEquals(applyAction(initialState, action), expectedState)
@@ -45,7 +45,7 @@ class STRIPSTest extends FunSuite {
 
   test("stripsPlan should find a valid plan") {
     val moveAction =
-      Action("move", Set("at_start"), Set("at_end", "not_at_start"))
+      Action("move", States("at_start"), Set("at_end", "not_at_start"))
     val problem = Problem(
       initialStates = States(Set("at_start")),
       goalStates = States(Set("at_end")),
@@ -61,7 +61,7 @@ class STRIPSTest extends FunSuite {
   }
 
   test("stripsPlan should return None when no plan is possible") {
-    val moveAction = Action("move", Set("at_start"), Set("at_middle"))
+    val moveAction = Action("move", States("at_start"), Set("at_middle"))
     val problem = Problem(
       initialStates = States(Set("at_start")),
       goalStates = States(Set("at_end")),
@@ -75,19 +75,19 @@ class STRIPSTest extends FunSuite {
   test("solve two problems") {
     val moveAction = Action(
       "move from start to end",
-      Set("at_start"),
+      States("at_start"),
       Set("at_end", "not_at_start")
     )
 
     val fireAction = Action(
       "fire weapon",
-      Set("has_weapon"),
+      States("has_weapon"),
       Set("fire_weapion")
     )
 
     val eatAction = Action(
       "eat",
-      Set("hungry"),
+      States("hungry"),
       Set("not_hungry")
     )
 
