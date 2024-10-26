@@ -34,9 +34,11 @@ def stripsPlan(
           }
           .nextOption()
 
-  loop(problem.initialState, List.empty, 0)
+  val res = loop(problem.initialState, List.empty, 0)
+  res.map { case (plan, finalState) =>
+    (plan, State(finalState.facts.filterNot(_.startsWith("not_"))))
+  }
 
-// Helper functions
 def isGoalReached(currentState: State, goalState: State): Boolean =
   goalState.facts.subsetOf(currentState.facts)
 

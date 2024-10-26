@@ -8,7 +8,12 @@ lazy val root = project
     name := "data structures",
     version := "0.1.0-SNAPSHOT",
     scalaVersion := scala3Version,
-    libraryDependencies += "org.scalameta" %% "munit" % "1.0.2" % Test,
+    libraryDependencies ++= Seq(
+      "org.scalameta" %% "munit" % "1.0.2" % Test,
+      compilerPlugin(
+        "org.polyvariant" % "better-tostring" % "0.3.17" cross CrossVersion.full
+      )
+    ),
     scalafmtOnCompile := true,
     scalafixOnCompile := true,
     semanticdbEnabled := true,

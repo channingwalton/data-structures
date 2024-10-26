@@ -38,7 +38,7 @@ class STRIPSTest extends FunSuite {
   ) {
     val initialState = State(Set("A", "B", "C"))
     val action = Action("action", Set("A"), Set("D", "not_B", "E"))
-    val expectedState = State(Set("A", "C", "D", "E", "not_B"))
+    val expectedState = State(Set("A", "C", "not_B", "D", "E"))
 
     assertEquals(applyAction(initialState, action), expectedState)
   }
@@ -56,7 +56,7 @@ class STRIPSTest extends FunSuite {
     assert(plan.isDefined)
     assertEquals(
       plan.get,
-      (List(moveAction), State(Set("at_end", "not_at_start")))
+      (List(moveAction), State(Set("at_end")))
     )
   }
 
@@ -70,5 +70,35 @@ class STRIPSTest extends FunSuite {
 
     val plan = stripsPlan(problem)
     assert(plan.isEmpty)
+  }
+
+  test("solve two problems") {
+    val moveAction = Action(
+      "move from start to end",
+      Set("at_start"),
+      Set("at_end", "not_at_start")
+    )
+
+    val fireAction = Action(
+      "fire weapon",
+      Set("has_weapon"),
+      Set("fire_weapion")
+    )
+
+    val eatAction = Action(
+      "eat",
+      Set("hungry"),
+      Set("not_hungry")
+    )
+
+    val problem = Problem(
+      initialState = State(Set("at_start", "hungry")),
+      goalState = State(Set("at_end", "not_hungry")),
+      actions = Set(moveAction, eatAction, fireAction)
+    )
+
+    val (plan, state) = stripsPlan(problem).get
+    assertEquals(plan, List(moveAction, eatAction))
+    assertEquals(state, State(Set("at_end")))
   }
 }
