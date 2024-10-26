@@ -54,7 +54,10 @@ class STRIPSTest extends FunSuite {
 
     val plan = stripsPlan(problem)
     assert(plan.isDefined)
-    assertEquals(plan.get, List(moveAction))
+    assertEquals(
+      plan.get,
+      (List(moveAction), State(Set("at_end", "not_at_start")))
+    )
   }
 
   test("stripsPlan should return None when no plan is possible") {

@@ -10,14 +10,18 @@ case class State(facts: Set[String])
 case class Problem(initialState: State, goalState: State, actions: Set[Action])
 
 // STRIPS planner
-def stripsPlan(problem: Problem, maxDepth: Int = 1000): Option[List[Action]] =
+def stripsPlan(
+    problem: Problem,
+    maxDepth: Int = 1000
+): Option[(List[Action], State)] =
   def loop(
       currentState: State,
       plan: List[Action],
       depth: Int
-  ): Option[List[Action]] =
+  ): Option[(List[Action], State)] =
     if depth >= maxDepth then None // Prevent infinite loops
-    else if isGoalReached(currentState, problem.goalState) then Some(plan)
+    else if isGoalReached(currentState, problem.goalState) then
+      Some((plan, currentState))
     else
       val applicableActions =
         getApplicableActions(currentState, problem.actions)
@@ -39,9 +43,6 @@ def isGoalReached(currentState: State, goalState: State): Boolean =
 def getApplicableActions(state: State, actions: Set[Action]): Set[Action] =
   actions.filter(action => action.preconditions.subsetOf(state.facts))
 
-def chooseAction(actions: Set[Action]): Action =
-  actions.head // Simple implementation; can be improved with heuristics
-
 def applyAction(state: State, action: Action): State =
   val (posEffects, negEffects) = action.effects.partition(!_.startsWith("not_"))
   val removedFacts = negEffects.map(_.substring(4)) ++ posEffects
@@ -50,18 +51,31 @@ def applyAction(state: State, action: Action): State =
 // Example usage
 @main def runStrips(): Unit =
   val moveAction = Action(
-    "move",
+    "move from start to end",
     Set("at_start"),
     Set("at_end", "not_at_start")
   )
 
+  val fireAction = Action(
+    "fire weapon",
+    Set("has_weapon"),
+    Set("fire_weapion")
+  )
+
+  val eatAction = Action(
+    "eat",
+    Set("hungry"),
+    Set("not_hungry")
+  )
+
   val problem = Problem(
-    initialState = State(Set("at_start")),
-    goalState = State(Set("at_end")),
-    actions = Set(moveAction)
+    initialState = State(Set("at_start", "hungry")),
+    goalState = State(Set("at_end", "not_hungry")),
+    actions = Set(moveAction, eatAction, fireAction)
   )
 
   stripsPlan(problem) match
-    case Some(plan) =>
+    case Some(plan, finalState) =>
       println(s"Plan found: ${plan.map(_.name).mkString(", ")}")
+      println(s"Final state: ${finalState.facts.mkString(", ")}")
     case None => println("No plan found")
