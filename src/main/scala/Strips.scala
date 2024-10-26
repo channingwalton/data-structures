@@ -32,15 +32,14 @@ def stripsPlan(
     else if isGoalReached(currentStates, problem.goalStates) then
       Set((plan, currentStates))
     else
-      val applicableActions: Set[Action] =
-        getApplicableActions(currentStates, problem.actions)
-      if applicableActions.isEmpty then Set.empty
-      else
-        applicableActions
-          .flatMap { action =>
-            val newStates = applyAction(currentStates, action)
-            loop(newStates, plan :+ action, depth + 1)
-          }
+      getApplicableActions(currentStates, problem.actions)
+        .flatMap { action =>
+          loop(
+            currentStates = applyAction(currentStates, action),
+            plan = plan :+ action,
+            depth = depth + 1
+          )
+        }
 
   loop(problem.initialStates, List.empty, 0)
 
