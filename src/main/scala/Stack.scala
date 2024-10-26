@@ -13,3 +13,7 @@ final case class Stack[A]():
     this
 
   def peek: Option[A] = stack.headOption
+
+  def isEmpty: Boolean = stack == LLNil
+
+  def size: Int = stack.foldLeft(0)((acc, _) => acc + 1)

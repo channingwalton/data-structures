@@ -5,3 +5,17 @@ class StackSuite extends munit.FunSuite:
     assert(stack.pop == Some("C"))
     assert(stack == Stack().push("A").push("B"))
   }
+
+  test("isEmpty") {
+    val stack = Stack().push("A")
+    assert(!stack.isEmpty)
+    assert(stack.pop.nonEmpty)
+    assert(stack.isEmpty)
+  }
+
+  test("size") {
+    val stack = Stack().push("A").push("B").push("C")
+    assert(stack.size == 3)
+    assert(stack.pop.nonEmpty)
+    assert(stack.size == 2)
+  }

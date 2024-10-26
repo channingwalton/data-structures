@@ -5,7 +5,6 @@ class LinkedListSuite extends munit.FunSuite {
     val appended = "hi" :: ll
     assert(appended.headOption == Some("hi"))
   }
-
   test("tail of empty list") {
     assert(LLNil.tail == LLNil)
   }
