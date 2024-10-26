@@ -33,8 +33,8 @@ def stripsPlan(
       plan: List[Action],
       depth: Int
   ): Set[(List[Action], States)] =
-    if depth >= maxDepth then Set.empty
-    else if problem.goalReached(currentStates) then Set((plan, currentStates))
+    if problem.goalReached(currentStates) then Set((plan, currentStates))
+    else if depth >= maxDepth then Set.empty
     else
       getApplicableActions(currentStates, actions)
         .flatMap { action =>
