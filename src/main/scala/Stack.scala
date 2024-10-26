@@ -16,4 +16,4 @@ final case class Stack[A]():
 
   def isEmpty: Boolean = stack == LLNil
 
-  def size: Int = stack.foldLeft(0)((acc, _) => acc + 1)
+  def size: Int = stack.size

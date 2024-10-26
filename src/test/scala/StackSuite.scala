@@ -19,3 +19,8 @@ class StackSuite extends munit.FunSuite:
     assert(stack.pop.nonEmpty)
     assert(stack.size == 2)
   }
+
+  test("pop on empty stack") {
+    val stack = Stack()
+    assert(stack.pop.isEmpty)
+  }
