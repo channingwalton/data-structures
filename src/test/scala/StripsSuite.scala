@@ -70,16 +70,23 @@ class STRIPSTest extends FunSuite {
   }
 
   test("solve two problems") {
+    val locationPrefix = "at_"
+    val atStart = s"${locationPrefix}start"
+    val atKitchen = s"${locationPrefix}kitchen"
+    val energyHigh = "energy_high"
+    val atEnd = s"${locationPrefix}end"
+    val hungry = "hungry"
+
     val moveToKitchenAction = Action(
       "move to kitchen",
-      _.doesNotHave("at_kitchen"),
-      Set(_.filterNot(_.startsWith("at_")), _.add("at_kitchen"))
+      _.doesNotHave(atKitchen),
+      Set(_.filterNot(_.startsWith(locationPrefix)), _.add(atKitchen))
     )
 
     val doQuestAction = Action(
       "move to end",
-      s => s.has("energy_high") && s.doesNotHave("at_end"),
-      Set(_.filterNot(_.startsWith("at_")), _.add("at_end"))
+      s => s.has(energyHigh) && s.doesNotHave(atEnd),
+      Set(_.filterNot(_.startsWith(locationPrefix)), _.add(atEnd))
     )
 
     val fireAction = Action(
@@ -90,11 +97,11 @@ class STRIPSTest extends FunSuite {
 
     val eatAction = Action(
       "eat",
-      _.has("hungry", "at_kitchen"),
+      _.has(hungry, atKitchen),
       Set(
-        _.remove("hungry"),
+        _.remove(hungry),
         _.filterNot(_.startsWith("energy_")),
-        _.add("energy_high")
+        _.add(energyHigh)
       )
     )
 
@@ -102,8 +109,8 @@ class STRIPSTest extends FunSuite {
       Set(doQuestAction, moveToKitchenAction, eatAction, fireAction)
 
     val problem = Problem(
-      initialStates = States(Set("at_start", "hungry")),
-      _.has("at_end")
+      initialStates = States(Set(atStart, hungry)),
+      _.has(atEnd)
     )
 
     val plans = stripsPlan(problem, actions)
@@ -120,7 +127,7 @@ class STRIPSTest extends FunSuite {
     assertEquals(actual, expectedActions)
 
     assert(plans.forall { case (_, states) =>
-      states == States("at_end", "energy_high")
+      states == States(atEnd, energyHigh)
     })
   }
 }
