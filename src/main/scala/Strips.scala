@@ -1,3 +1,4 @@
+import scala.collection.mutable.PriorityQueue
 opaque type States = Set[String]
 object States:
   def apply(states: Set[String]): States = states
@@ -46,6 +47,45 @@ def stripsPlan(
         }
 
   loop(problem.initialStates, List.empty, 0)
+
+// https://www.redblobgames.com/pathfinding/a-star/introduction.html
+def stripsPlanAStar(
+    problem: Problem,
+    actions: Set[Action]
+): scala.collection.mutable.Map[Set[String], Set[String]] =
+  import scala.collection.mutable
+  import scala.util.control.Breaks.*
+
+  def heauristic(goal: States, next: States): Int =
+    goal.diff(next).size
+
+  case class QEntry(priority: Int, states: States)
+  object QEntry:
+    given Ordering[QEntry] = Ordering.by(_.priority)
+
+  val frontier = PriorityQueue[QEntry](QEntry(0, problem.initialStates))
+  val came_from = mutable.Map[States, States]()
+  val cost_so_far = mutable.Map[States, Int]()
+
+  came_from.update(problem.initialStates, problem.initialStates)
+  cost_so_far.update(problem.initialStates, 0)
+
+  breakable {
+    while (frontier.nonEmpty) {
+      val current = frontier.head
+      if problem.goalReached(current.states) then break()
+      getApplicableActions(current.states, actions).foreach { action =>
+        val next = applyAction(current.states, action)
+        val new_cost = cost_so_far(current.states) + 1 // calc cost?
+        if !cost_so_far.contains(next) || new_cost < cost_so_far(next) then
+          cost_so_far.update(next, new_cost)
+          val priority = new_cost + heauristic(problem.initialStates, next)
+          frontier.enqueue(QEntry(priority, next))
+          came_from.update(next, current.states)
+      }
+    }
+  }
+  came_from
 
 def getApplicableActions(states: States, actions: Set[Action]): Set[Action] =
   actions.filter(action => action.preconditions(states))

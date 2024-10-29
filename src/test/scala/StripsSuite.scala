@@ -129,5 +129,8 @@ class STRIPSTest extends FunSuite {
     assert(plans.forall { case (_, states) =>
       states == States(atEnd, energyHigh)
     })
+
+    val aStarPlan = stripsPlanAStar(problem, actions)
+    println(s"Plans: $aStarPlan")
   }
 }
