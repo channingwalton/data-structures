@@ -130,7 +130,10 @@ class STRIPSTest extends FunSuite {
       states == States(atEnd, energyHigh)
     })
 
-    val aStarPlan = stripsPlanAStar(problem, actions)
-    println(s"Plans: $aStarPlan")
+    val aStarPlan: List[Action] = stripsPlanAStar(problem, actions)
+    assertEquals(
+      aStarPlan,
+      List(moveToKitchenAction, eatAction, doQuestAction)
+    )
   }
 }

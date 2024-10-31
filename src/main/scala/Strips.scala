@@ -52,7 +52,7 @@ def stripsPlan(
 def stripsPlanAStar(
     problem: Problem,
     actions: Set[Action]
-): scala.collection.mutable.Map[Set[String], Set[String]] =
+): List[Action] =
   import scala.collection.mutable
   import scala.util.control.Breaks.*
 
@@ -62,12 +62,16 @@ def stripsPlanAStar(
   case class QEntry(priority: Int, states: States)
   object QEntry:
     given Ordering[QEntry] = Ordering.by(_.priority)
+  case class Step(
+      states: States,
+      action: Option[Action]
+  ) // action that led to the state
 
   val frontier = PriorityQueue[QEntry](QEntry(0, problem.initialStates))
-  val came_from = mutable.Map[States, States]()
+  val came_from = mutable.Map[States, Option[Step]]()
   val cost_so_far = mutable.Map[States, Int]()
 
-  came_from.update(problem.initialStates, problem.initialStates)
+  came_from.update(problem.initialStates, None)
   cost_so_far.update(problem.initialStates, 0)
 
   breakable {
@@ -81,11 +85,26 @@ def stripsPlanAStar(
           cost_so_far.update(next, new_cost)
           val priority = new_cost + heauristic(problem.initialStates, next)
           frontier.enqueue(QEntry(priority, next))
-          came_from.update(next, current.states)
+          came_from.update(next, Some(Step(current.states, Some(action))))
       }
     }
   }
-  came_from
+
+  println(came_from.mkString("\n"))
+
+  def createPath(
+      path: List[Step],
+      steps: Map[States, Step]
+  ): List[Step] =
+    steps.get(path.head.states) match {
+      case None       => path
+      case Some(next) => createPath(next :: path, steps)
+    }
+
+  createPath(
+    List(Step(problem.initialStates, None)),
+    came_from.collect { case (k, Some(v)) => (k, v) }.toMap
+  ).reverse.map(_.action).flatten
 
 def getApplicableActions(states: States, actions: Set[Action]): Set[Action] =
   actions.filter(action => action.preconditions(states))
