@@ -90,21 +90,27 @@ def stripsPlanAStar(
     }
   }
 
-  println(came_from.mkString("\n"))
+  val flip = came_from
+    .collect { case (k, Some(v)) =>
+      (v.states, Step(k, v.action))
+    }
 
   def createPath(
-      path: List[Step],
+      from: States,
+      acc: List[Action],
       steps: Map[States, Step]
-  ): List[Step] =
-    steps.get(path.head.states) match {
-      case None       => path
-      case Some(next) => createPath(next :: path, steps)
+  ): List[Action] =
+    steps.get(from) match {
+      case Some(Step(states, Some(action))) =>
+        createPath(states, action :: acc, steps)
+      case _ => acc
     }
 
   createPath(
-    List(Step(problem.initialStates, None)),
-    came_from.collect { case (k, Some(v)) => (k, v) }.toMap
-  ).reverse.map(_.action).flatten
+    problem.initialStates,
+    Nil,
+    flip.toMap
+  ).reverse
 
 def getApplicableActions(states: States, actions: Set[Action]): Set[Action] =
   actions.filter(action => action.preconditions(states))
