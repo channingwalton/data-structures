@@ -1,4 +1,5 @@
-import scala.collection.mutable.PriorityQueue
+import scala.collection.mutable
+
 opaque type States = Set[String]
 object States:
   def apply(states: Set[String]): States = states
@@ -24,93 +25,80 @@ case class Problem(
     goalReached: States => Boolean
 )
 
-def stripsPlan(
-    problem: Problem,
-    actions: Set[Action],
-    maxDepth: Int = 10
-): Set[(List[Action], States)] =
-  def loop(
-      currentStates: States,
-      plan: List[Action],
-      depth: Int
-  ): Set[(List[Action], States)] =
-    if problem.goalReached(currentStates) then Set((plan, currentStates))
-    else if depth >= maxDepth then Set.empty
-    else
-      getApplicableActions(currentStates, actions)
-        .flatMap { action =>
-          loop(
-            currentStates = applyAction(currentStates, action),
-            plan = plan :+ action,
-            depth = depth + 1
-          )
-        }
-
-  loop(problem.initialStates, List.empty, 0)
-
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
-def stripsPlanAStar(
-    problem: Problem,
-    actions: Set[Action]
-): List[Action] =
-  import scala.collection.mutable
-  import scala.util.control.Breaks.*
+def stripsPlanAStar(problem: Problem, actions: Set[Action]): List[Action] = {
 
-  def heauristic(goal: States, next: States): Int =
-    goal.diff(next).size
+  def reconstructPath(
+      start: States,
+      goal: States,
+      cameFrom: mutable.Map[States, Step]
+  ): List[Action] = {
+    var current = goal
+    val path = mutable.ListBuffer[Action]()
 
-  case class QEntry(priority: Int, states: States)
-  object QEntry:
-    given Ordering[QEntry] = Ordering.by(_.priority)
-  case class Step(
-      states: States,
-      action: Option[Action]
-  ) // action that led to the state
+    while current != start do
+      cameFrom.get(current) match
+        case Some(Step(prev, Some(action))) =>
+          path.prepend(action)
+          current = prev
+        case _ => return List.empty // Invalid path
 
-  val frontier = PriorityQueue[QEntry](QEntry(0, problem.initialStates))
-  val came_from = mutable.Map[States, Option[Step]]()
-  val cost_so_far = mutable.Map[States, Int]()
-
-  came_from.update(problem.initialStates, None)
-  cost_so_far.update(problem.initialStates, 0)
-
-  breakable {
-    while (frontier.nonEmpty) {
-      val current = frontier.head
-      if problem.goalReached(current.states) then break()
-      getApplicableActions(current.states, actions).foreach { action =>
-        val next = applyAction(current.states, action)
-        val new_cost = cost_so_far(current.states) + 1 // calc cost?
-        if !cost_so_far.contains(next) || new_cost < cost_so_far(next) then
-          cost_so_far.update(next, new_cost)
-          val priority = new_cost + heauristic(problem.initialStates, next)
-          frontier.enqueue(QEntry(priority, next))
-          came_from.update(next, Some(Step(current.states, Some(action))))
-      }
-    }
+    path.toList
   }
 
-  val flip = came_from
-    .collect { case (k, Some(v)) =>
-      (v.states, Step(k, v.action))
-    }
+  case class QEntry(priority: Int, states: States, cost: Int)
+  object QEntry:
+    given Ordering[QEntry] =
+      Ordering.by(-_.priority) // Negative for min-heap behavior
 
-  def createPath(
-      from: States,
-      acc: List[Action],
-      steps: Map[States, Step]
-  ): List[Action] =
-    steps.get(from) match {
-      case Some(Step(states, Some(action))) =>
-        createPath(states, action :: acc, steps)
-      case _ => acc
-    }
+  case class Step(states: States, action: Option[Action])
 
-  createPath(
-    problem.initialStates,
-    Nil,
-    flip.toMap
-  ).reverse
+  def heuristic(states: States): Int = {
+    // Count how many goal conditions are not yet satisfied
+    val goalFacts = states.toSet
+    val currentFacts = states.toSet
+    (goalFacts -- currentFacts).size
+  }
+
+  def calculatePriority(cost: Int, states: States): Int = {
+    // f(n) = g(n) + h(n) where:
+    // g(n) is the cost so far (cost)
+    // h(n) is the estimated cost to goal (heuristic)
+    cost + heuristic(states)
+  }
+
+  val frontier = mutable.PriorityQueue[QEntry]()
+  val cameFrom = mutable.Map[States, Step]()
+  val costSoFar = mutable.Map[States, Int]()
+
+  // Initialize with start state
+  frontier.enqueue(QEntry(0, problem.initialStates, 0))
+  costSoFar(problem.initialStates) = 0
+
+  // Main A* loop
+  while (frontier.nonEmpty) {
+    val current = frontier.dequeue()
+
+    // Found goal
+    if problem.goalReached(current.states) then
+      return reconstructPath(problem.initialStates, current.states, cameFrom)
+
+    // Explore neighbors
+    for
+      action <- getApplicableActions(current.states, actions)
+      next = applyAction(current.states, action)
+      newCost = current.cost + 1 // Could be more sophisticated
+    do
+      if !costSoFar.contains(next) || newCost < costSoFar(next) then
+        costSoFar(next) = newCost
+        val priority = calculatePriority(newCost, next)
+        frontier.enqueue(QEntry(priority, next, newCost))
+        cameFrom(next) = Step(current.states, Some(action))
+  }
+
+  // No path found
+  List.empty
+}
 
 def getApplicableActions(states: States, actions: Set[Action]): Set[Action] =
   actions.filter(action => action.preconditions(states))

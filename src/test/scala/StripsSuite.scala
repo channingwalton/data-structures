@@ -49,12 +49,8 @@ class STRIPSTest extends FunSuite {
       _ == States(Set("at_end"))
     )
 
-    val plan: Set[(List[Action], States)] = stripsPlan(problem, Set(moveAction))
-    val expected: Set[(List[Action], States)] =
-      Set((List(moveAction), States(Set("at_end"))))
-
-    assert(plan.nonEmpty)
-    assertEquals(plan, expected)
+    val plan = stripsPlanAStar(problem, Set(moveAction))
+    assertEquals(plan, List(moveAction))
   }
 
   test("stripsPlan should return None when no plan is possible") {
@@ -65,7 +61,7 @@ class STRIPSTest extends FunSuite {
       _ == States(Set("at_end"))
     )
 
-    val plan = stripsPlan(problem, Set(moveAction))
+    val plan = stripsPlanAStar(problem, Set(moveAction))
     assert(plan.isEmpty)
   }
 
@@ -112,23 +108,6 @@ class STRIPSTest extends FunSuite {
       initialStates = States(Set(atStart, hungry)),
       _.has(atEnd)
     )
-
-    val plans = stripsPlan(problem, actions)
-
-    val expectedActions = Set(
-      List(
-        "move to kitchen",
-        "eat",
-        "move to end"
-      )
-    )
-
-    val actual = plans.map(_._1.map(_.name))
-    assertEquals(actual, expectedActions)
-
-    assert(plans.forall { case (_, states) =>
-      states == States(atEnd, energyHigh)
-    })
 
     val aStarPlan: List[Action] = stripsPlanAStar(problem, actions)
     assertEquals(
