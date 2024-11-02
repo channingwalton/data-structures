@@ -25,33 +25,33 @@ case class Problem(
     goalReached: States => Boolean
 )
 
+private case class QEntry(priority: Int, states: States, cost: Int)
+private object QEntry:
+  given Ordering[QEntry] =
+    Ordering.by(-_.priority) // Negative for min-heap behavior
+
+private case class Step(states: States, action: Option[Action])
+
+private def reconstructPath(
+    start: States,
+    goal: States,
+    cameFrom: mutable.Map[States, Step]
+): List[Action] = {
+  var current = goal
+  val path = mutable.ListBuffer[Action]()
+
+  while current != start do
+    cameFrom.get(current) match
+      case Some(Step(prev, Some(action))) =>
+        path.prepend(action)
+        current = prev
+      case _ => return List.empty // Invalid path
+
+  path.toList
+}
+
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
 def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
-
-  def reconstructPath(
-      start: States,
-      goal: States,
-      cameFrom: mutable.Map[States, Step]
-  ): List[Action] = {
-    var current = goal
-    val path = mutable.ListBuffer[Action]()
-
-    while current != start do
-      cameFrom.get(current) match
-        case Some(Step(prev, Some(action))) =>
-          path.prepend(action)
-          current = prev
-        case _ => return List.empty // Invalid path
-
-    path.toList
-  }
-
-  case class QEntry(priority: Int, states: States, cost: Int)
-  object QEntry:
-    given Ordering[QEntry] =
-      Ordering.by(-_.priority) // Negative for min-heap behavior
-
-  case class Step(states: States, action: Option[Action])
 
   def heuristic(states: States): Int = {
     // Count how many goal conditions are not yet satisfied
