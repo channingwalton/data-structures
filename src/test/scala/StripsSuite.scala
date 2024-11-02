@@ -49,7 +49,7 @@ class STRIPSTest extends FunSuite {
       _ == States(Set("at_end"))
     )
 
-    val plan = stripsPlanAStar(problem, Set(moveAction))
+    val plan = stripsPlan(problem, Set(moveAction))
     assertEquals(plan, List(moveAction))
   }
 
@@ -61,7 +61,7 @@ class STRIPSTest extends FunSuite {
       _ == States(Set("at_end"))
     )
 
-    val plan = stripsPlanAStar(problem, Set(moveAction))
+    val plan = stripsPlan(problem, Set(moveAction))
     assert(plan.isEmpty)
   }
 
@@ -109,7 +109,7 @@ class STRIPSTest extends FunSuite {
       _.has(atEnd)
     )
 
-    val aStarPlan: List[Action] = stripsPlanAStar(problem, actions)
+    val aStarPlan: List[Action] = stripsPlan(problem, actions)
     assertEquals(
       aStarPlan,
       List(moveToKitchenAction, eatAction, doQuestAction)

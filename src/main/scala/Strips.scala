@@ -26,7 +26,7 @@ case class Problem(
 )
 
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
-def stripsPlanAStar(problem: Problem, actions: Set[Action]): List[Action] = {
+def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
 
   def reconstructPath(
       start: States,
