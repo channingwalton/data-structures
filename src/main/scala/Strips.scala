@@ -61,12 +61,8 @@ def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
     (goalFacts -- currentFacts).size
   }
 
-  def calculatePriority(cost: Int, states: States): Int = {
-    // f(n) = g(n) + h(n) where:
-    // g(n) is the cost so far (cost)
-    // h(n) is the estimated cost to goal (heuristic)
+  def calculatePriority(cost: Int, states: States): Int =
     cost + heuristic(states)
-  }
 
   val frontier = mutable.PriorityQueue[QEntry]()
   val cameFrom = mutable.Map[States, Step]()
