@@ -115,4 +115,99 @@ class STRIPSTest extends FunSuite {
       List(moveToKitchenAction, eatAction, doQuestAction)
     )
   }
+
+  test("stripsPlan should handle cycles in the state space") {
+    val action1 = Action("toggle", _.has("A"), Set(_.remove("A"), _.add("B")))
+    val action2 =
+      Action("toggle_back", _.has("B"), Set(_.remove("B"), _.add("A")))
+    val problem = Problem(
+      initialStates = States("A"),
+      _.has("C")
+    )
+    val plan = stripsPlan(problem, Set(action1, action2))
+    assert(plan.isEmpty)
+  }
+
+  test("stripsPlan should find optimal plan when multiple solutions exist") {
+    val action1 = Action("direct", _.has("A"), Set(_.add("C")))
+    val action2 = Action("indirect1", _.has("A"), Set(_.add("B")))
+    val action3 = Action("indirect2", _.has("B"), Set(_.add("C")))
+
+    val problem = Problem(
+      initialStates = States("A"),
+      _.has("C")
+    )
+    val plan = stripsPlan(problem, Set(action1, action2, action3))
+    assertEquals(plan, List(action1)) // Should choose shortest path
+  }
+
+  test("stripsPlan should handle dependent actions in correct order") {
+    val action1 = Action("first", _.has("A"), Set(_.add("B")))
+    val action2 = Action("second", _.has("B"), Set(_.add("C")))
+    val action3 = Action("third", _.has("C"), Set(_.add("D")))
+
+    val problem = Problem(
+      initialStates = States("A"),
+      _.has("D")
+    )
+    val plan = stripsPlan(problem, Set(action1, action2, action3))
+    assertEquals(plan, List(action1, action2, action3))
+  }
+
+  test("stripsPlan should handle multiple goal conditions") {
+    val problem = Problem(
+      initialStates = States("A"),
+      states => states.has("B", "C", "D")
+    )
+    val action =
+      Action("multi", _.has("A"), Set(_.add("B"), _.add("C"), _.add("D")))
+    val plan = stripsPlan(problem, Set(action))
+    assertEquals(plan, List(action))
+  }
+
+  test("stripsPlan should handle actions with no effects") {
+    val action = Action("noop", _.has("A"), Set())
+    val problem = Problem(
+      initialStates = States("A"),
+      _.has("B")
+    )
+    val plan = stripsPlan(problem, Set(action))
+    assert(plan.isEmpty)
+  }
+
+  test("applyAction should preserve unaffected states") {
+    val initialState = States("A", "B", "C")
+    val action = Action("modify_one", _.has("A"), Set(_.remove("A")))
+    val expectedState = States("B", "C")
+    assertEquals(applyAction(initialState, action), expectedState)
+  }
+
+  test("stripsPlan should handle resource consumption and production") {
+    val problem = Problem(
+      initialStates = States("has_money", "at_store"),
+      _.has("has_item")
+    )
+    val buyAction = Action(
+      "buy",
+      _.has("has_money", "at_store"),
+      Set(_.remove("has_money"), _.add("has_item"))
+    )
+    val plan = stripsPlan(problem, Set(buyAction))
+    assertEquals(plan, List(buyAction))
+  }
+
+  test("stripsPlan should handle larger state spaces efficiently") {
+    val actions = (1 to 100).map { i =>
+      Action(s"action$i", _.has(s"state${i - 1}"), Set(_.add(s"state$i")))
+    }.toSet
+
+    val problem = Problem(
+      initialStates = States("state0"),
+      _.has("state100")
+    )
+
+    val plan = stripsPlan(problem, actions)
+    assert(plan.nonEmpty)
+    assert(plan.length == 100)
+  }
 }
