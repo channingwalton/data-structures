@@ -13,6 +13,10 @@ object States:
     )
     def doesNotHave(state: String): Boolean = !has(state)
     def has(entries: String*): Boolean = entries.toSet.subsetOf(states)
+    def difference(other: States): States = States(
+      states.asInstanceOf[Set[String]] -- other.asInstanceOf[Set[String]]
+    )
+    def size: Int = states.size
 
 case class Action(
     name: String,
@@ -53,47 +57,62 @@ private def reconstructPath(
 
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
 def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
+  // Precompute action effects and goal facts for faster lookup
+  val actionsByPrecondition = actions.groupBy(_.preconditions)
+  val goalFacts = problem.initialStates
 
-  def heuristic(states: States): Int = {
-    // Count how many goal conditions are not yet satisfied
-    val goalFacts = states.toSet
-    val currentFacts = states.toSet
-    (goalFacts -- currentFacts).size
+  case class Node(state: States, plan: List[Action], cost: Int)
+
+  def heuristic(state: States): Int = {
+    val missingGoals =
+      goalFacts.difference(state).size
+    val availableActions = actionsByPrecondition.count { case (pre, _) =>
+      pre(state)
+    }
+    missingGoals * 10 - availableActions
   }
 
-  def calculatePriority(cost: Int, states: States): Int =
-    cost + heuristic(states)
+  // Use mutable priority queue for efficient frontier management
+  val frontier = mutable.PriorityQueue.empty[Node](
+    Ordering.by[Node, Int](n => -(n.cost + heuristic(n.state)))
+  )
 
-  val frontier = mutable.PriorityQueue[QEntry]()
-  val cameFrom = mutable.Map[States, Step]()
-  val costSoFar = mutable.Map[States, Int]()
+  // Use mutable HashSet for O(1) visited state lookups
+  val visited = mutable.HashSet[States]()
 
-  // Initialize with start state
-  frontier.enqueue(QEntry(0, problem.initialStates, 0))
+  // Use mutable HashMap for efficient cost tracking
+  val costSoFar = mutable.HashMap[States, Int]()
+
+  frontier.enqueue(Node(problem.initialStates, Nil, 0))
   costSoFar(problem.initialStates) = 0
 
-  // Main A* loop
   while (frontier.nonEmpty) {
-    val current = frontier.dequeue()
+    val node = frontier.dequeue()
 
-    // Found goal
-    if problem.goalReached(current.states) then
-      return reconstructPath(problem.initialStates, current.states, cameFrom)
+    if (problem.goalReached(node.state)) return node.plan
 
-    // Explore neighbors
-    for
-      action <- getApplicableActions(current.states, actions)
-      next = applyAction(current.states, action)
-      newCost = current.cost + action.cost
-    do
-      if !costSoFar.contains(next) || newCost < costSoFar(next) then
-        costSoFar(next) = newCost
-        val priority = calculatePriority(newCost, next)
-        frontier.enqueue(QEntry(priority, next, newCost))
-        cameFrom(next) = Step(current.states, Some(action))
+    if (!visited.contains(node.state)) {
+      val _ = visited.add(node.state)
+
+      // Get applicable actions efficiently using precomputed map
+      val applicableActions = actionsByPrecondition
+        .filter(_._1(node.state))
+        .values
+        .flatten
+
+      for {
+        action <- applicableActions
+        newState = applyAction(node.state, action)
+        newCost = node.cost + action.cost
+        if !visited.contains(newState) &&
+          (!costSoFar.contains(newState) || newCost < costSoFar(newState))
+      } {
+        costSoFar(newState) = newCost
+        frontier.enqueue(Node(newState, node.plan :+ action, newCost))
+      }
+    }
   }
 
-  // No path found
   List.empty
 }
 
