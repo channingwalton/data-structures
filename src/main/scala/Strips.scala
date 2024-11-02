@@ -18,9 +18,19 @@ object States:
     )
     def size: Int = states.size
 
+/** Represents an action that can be taken in the planning system
+  * @param name
+  *   The name of the action for identification
+  * @param applicable
+  *   A function that checks if the action can be performed in the given state
+  * @param effects
+  *   A set of functions that modify the state when the action is performed
+  * @param cost
+  *   The cost of performing this action (defaults to 1)
+  */
 case class Action(
     name: String,
-    preconditions: States => Boolean,
+    applicable: States => Boolean,
     effects: Set[States => States],
     cost: Int = 1
 )
@@ -58,14 +68,14 @@ private def reconstructPath(
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
 def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
   // Precompute action effects and goal facts for faster lookup
-  val actionsByPrecondition = actions.groupBy(_.preconditions)
+  val actionsByPrecondition: Map[States => Boolean, Set[Action]] =
+    actions.groupBy(_.applicable)
   val goalFacts = problem.initialStates
 
   case class Node(state: States, plan: List[Action], cost: Int)
 
   def heuristic(state: States): Int = {
-    val missingGoals =
-      goalFacts.difference(state).size
+    val missingGoals = goalFacts.difference(state).size
     val availableActions = actionsByPrecondition.count { case (pre, _) =>
       pre(state)
     }
@@ -117,7 +127,7 @@ def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
 }
 
 def getApplicableActions(states: States, actions: Set[Action]): Set[Action] =
-  actions.filter(action => action.preconditions(states))
+  actions.filter(action => action.applicable(states))
 
 def applyAction(states: States, action: Action): States =
   action.effects.foldLeft(states)((acc, e) => e(acc))
