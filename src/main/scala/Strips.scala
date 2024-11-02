@@ -13,9 +13,7 @@ object States:
     )
     def doesNotHave(state: String): Boolean = !has(state)
     def has(entries: String*): Boolean = entries.toSet.subsetOf(states)
-    def difference(other: States): States = States(
-      states.asInstanceOf[Set[String]] -- other.asInstanceOf[Set[String]]
-    )
+    def difference(other: States): States = States(states -- other)
     def size: Int = states.size
 
 /** Represents an action that can be taken in the planning system
@@ -40,30 +38,7 @@ case class Problem(
     goalReached: States => Boolean
 )
 
-private case class QEntry(priority: Int, states: States, cost: Int)
-private object QEntry:
-  given Ordering[QEntry] =
-    Ordering.by(-_.priority) // Negative for min-heap behavior
-
 private case class Step(states: States, action: Option[Action])
-
-private def reconstructPath(
-    start: States,
-    goal: States,
-    cameFrom: mutable.Map[States, Step]
-): List[Action] = {
-  var current = goal
-  val path = mutable.ListBuffer[Action]()
-
-  while current != start do
-    cameFrom.get(current) match
-      case Some(Step(prev, Some(action))) =>
-        path.prepend(action)
-        current = prev
-      case _ => return List.empty // Invalid path
-
-  path.toList
-}
 
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
 def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
