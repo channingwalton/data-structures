@@ -17,7 +17,8 @@ object States:
 case class Action(
     name: String,
     preconditions: States => Boolean,
-    effects: Set[States => States]
+    effects: Set[States => States],
+    cost: Int = 1
 )
 
 case class Problem(
@@ -87,7 +88,7 @@ def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
     for
       action <- getApplicableActions(current.states, actions)
       next = applyAction(current.states, action)
-      newCost = current.cost + 1 // Could be more sophisticated
+      newCost = current.cost + action.cost
     do
       if !costSoFar.contains(next) || newCost < costSoFar(next) then
         costSoFar(next) = newCost

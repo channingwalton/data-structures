@@ -210,4 +210,57 @@ class STRIPSTest extends FunSuite {
     assert(plan.nonEmpty)
     assert(plan.length == 100)
   }
+
+  test("stripsPlan should respect action-specific costs") {
+    // Define actions with different costs
+    val walkAction = Action(
+      "walk_to_store",
+      _.has("at_home"),
+      Set(_.remove("at_home"), _.add("at_store")),
+      cost = 2 // Walking takes more time/energy
+    )
+
+    val driveAction = Action(
+      "drive_to_store",
+      _.has("at_home", "has_car"),
+      Set(_.remove("at_home"), _.add("at_store")),
+      cost = 1 // Driving is faster but requires a car
+    )
+
+    val problem = Problem(
+      initialStates = States(Set("at_home", "has_car")),
+      _.has("at_store")
+    )
+
+    val plan = stripsPlan(problem, Set(walkAction, driveAction))
+    assertEquals(
+      plan,
+      List(driveAction)
+    ) // Should choose driving as it's cheaper
+  }
+
+  test("stripsPlan should find optimal plan considering action costs") {
+    val cheapAction = Action(
+      "cheap",
+      _.has("A"),
+      Set(_.add("C")),
+      cost = 1
+    )
+
+    val expensiveRoute = List(
+      Action("exp1", _.has("A"), Set(_.add("B")), cost = 2),
+      Action("exp2", _.has("B"), Set(_.add("C")), cost = 2)
+    )
+
+    val problem = Problem(
+      initialStates = States("A"),
+      _.has("C")
+    )
+
+    val plan = stripsPlan(problem, Set(cheapAction) ++ expensiveRoute)
+    assertEquals(
+      plan,
+      List(cheapAction)
+    ) // Should choose path with total cost 1 over path with total cost 4
+  }
 }
