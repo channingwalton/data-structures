@@ -13,14 +13,20 @@ final case class HashMap[K: ClassTag, V: ClassTag](
   def size: Int = entries
 
   def get(k: K): Option[V] =
-    val hash = k.hashCode()
-    var pos = hash % capacity
+    var pos = index(k)
     if values(pos) == null then None
     else
       while (!containsKeyAt(k, pos)) {
         pos = (pos + 1) % capacity
       }
       values(pos)
+
+  private def index(key: K): Int = {
+    var h = key.hashCode()
+    h = h ^ (h >>> 16) // Mix high bits into low bits
+    h = (h & 0x7fffffff) % capacity // Make positive and get index
+    h
+  }
 
   private def containsKeyAt(k: K, pos: Int): Boolean =
     keys(pos).contains(k)
@@ -40,8 +46,7 @@ final case class HashMap[K: ClassTag, V: ClassTag](
     rebalance()
 
   def put(k: K, v: V): Unit =
-    val hash = k.hashCode()
-    var pos = hash % capacity
+    var pos = index(k)
     while (keys(pos) != null)
       pos = (pos + 1) % capacity
     keys(pos) = Some(k)
