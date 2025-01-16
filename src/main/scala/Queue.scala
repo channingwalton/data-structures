@@ -10,7 +10,7 @@ final class Queue[A: ClassTag](maxLength: Int):
   def empty: Boolean = front == -1
 
   def enqueue(a: A): Queue[A] =
-    if (!empty && (rear + 1) % maxLength == front) then
+    if !empty && (rear + 1) % maxLength == front then
       throw new IllegalStateException("Queue is full")
 
     if empty then { front = 0; rear = 0 }
@@ -22,7 +22,7 @@ final class Queue[A: ClassTag](maxLength: Int):
     if empty then None
     else
       val res = queue(front)
-      if (front == rear) then
+      if front == rear then
         front = -1
         rear = -1
       else front = (front + 1) % maxLength

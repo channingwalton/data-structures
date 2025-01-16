@@ -50,3 +50,11 @@ class TreeSuite extends munit.FunSuite {
   }
 
 }
+
+case class Foo(x: Int)
+
+object Foo {
+  val f: Foo = Foo(1)
+  val x: Int = 2
+  val f2: Foo = f.copy(x = x)
+}

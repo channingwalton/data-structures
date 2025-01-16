@@ -1,9 +1,9 @@
 class LinkedListSuite extends munit.FunSuite {
   test("create, append, head") {
     val ll = LLNil
-    assert(None == ll.headOption)
+    assert(ll.headOption.isEmpty)
     val appended = "hi" :: ll
-    assert(appended.headOption == Some("hi"))
+    assert(appended.headOption.contains("hi"))
   }
   test("tail of empty list") {
     assert(LLNil.tail == LLNil)

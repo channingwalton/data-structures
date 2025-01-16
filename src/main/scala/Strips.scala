@@ -38,8 +38,6 @@ case class Problem(
     goalReached: States => Boolean
 )
 
-private case class Step(states: States, action: Option[Action])
-
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
 def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
   // Precompute action effects and goal facts for faster lookup
