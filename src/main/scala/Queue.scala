@@ -4,30 +4,29 @@ import scala.reflect.ClassTag
 final class Queue[A: ClassTag](maxLength: Int):
   assert(maxLength > 0, "maxLength must be > 0")
   private val queue = new Array[A](maxLength)
-  private var front: Int = -1
-  private var rear: Int = -1
+  private var front: Int = 0
+  private var rear: Int = 0
+  private var size: Int = 0
 
-  def empty: Boolean = front == -1
+  def empty: Boolean = size == 0
 
-  def enqueue(a: A): Queue[A] =
-    if !empty && (rear + 1) % maxLength == front then
-      throw new IllegalStateException("Queue is full")
+  def full: Boolean = size == maxLength
 
-    if empty then { front = 0; rear = 0 }
-    else rear = (rear + 1) % maxLength
-    queue(rear) = a
-    this
+  def enqueue(a: A): Either[String, Queue[A]] =
+    if full then Left("Queue is full")
+    else
+      queue(rear) = a
+      rear = (rear + 1) % maxLength
+      size += 1
+      Right(this)
 
   def dequeue(): Option[A] =
     if empty then None
     else
       val res = queue(front)
-      if front == rear then
-        front = -1
-        rear = -1
-      else front = (front + 1) % maxLength
-
+      front = (front + 1) % maxLength
+      size -= 1
       Some(res)
 
   override def toString: String =
-    s"Front: $front, Rear: $rear, Queue: ${queue.mkString(", ")}"
+    s"Front: $front, Rear: $rear, Size: $size, Queue: ${queue.mkString(", ")}"
