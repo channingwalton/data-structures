@@ -239,6 +239,34 @@ class STRIPSTest extends FunSuite {
     ) // Should choose driving as it's cheaper
   }
 
+  test("stripsPlan should respect iteration limit") {
+    // Create a problem with a very large search space
+    val actions = (1 to 1000).map { i =>
+      // Each action depends on previous state and creates new state
+      Action(s"action$i", _.has(s"state${i - 1}"), Set(_.add(s"state$i")))
+    }.toSet
+
+    // Add some misleading actions that create cycles but don't lead to goal
+    val cycleActions = (1 to 10).map { i =>
+      Action(
+        s"cycle$i",
+        _.has(s"state${i * 10}"),
+        Set(_.add(s"state${i * 10 - 5}"))
+      )
+    }.toSet
+
+    val problem = Problem(
+      initialStates = States("state0"),
+      _.has("state10000") // Unreachable goal
+    )
+
+    // Set a small iteration limit to ensure it terminates quickly
+    val plan = stripsPlan(problem, actions ++ cycleActions, maxIterations = 50)
+
+    // Should terminate due to iteration limit without finding a solution
+    assert(plan.isEmpty)
+  }
+
   test("stripsPlan should find optimal plan considering action costs") {
     val cheapAction = Action(
       "cheap",

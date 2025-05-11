@@ -39,7 +39,11 @@ case class Problem(
 )
 
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
-def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
+def stripsPlan(
+    problem: Problem,
+    actions: Set[Action],
+    maxIterations: Int = 100000
+): List[Action] = {
   // Precompute action effects and goal facts for faster lookup
   val actionsByPrecondition: Map[States => Boolean, Set[Action]] =
     actions.groupBy(_.applicable)
@@ -69,7 +73,11 @@ def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
   frontier.enqueue(Node(problem.initialStates, Nil, 0))
   costSoFar(problem.initialStates) = 0
 
-  while (frontier.nonEmpty) {
+  // Add iteration counter to prevent potential infinite loops
+  var iterations = 0
+
+  while (frontier.nonEmpty && iterations < maxIterations) {
+    iterations += 1
     val node = frontier.dequeue()
 
     if (problem.goalReached(node.state)) return node.plan
@@ -96,6 +104,11 @@ def stripsPlan(problem: Problem, actions: Set[Action]): List[Action] = {
     }
   }
 
+  // If we've reached the maximum number of iterations without finding a solution,
+  // we either have an extremely complex problem or there might be a potential loop
+  println(
+    s"Warning: STRIPS planning reached iteration limit of $maxIterations without finding a solution."
+  )
   List.empty
 }
 
