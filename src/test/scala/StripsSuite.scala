@@ -46,7 +46,8 @@ class STRIPSTest extends FunSuite {
       )
     val problem = Problem(
       initialStates = States(Set("at_start")),
-      _ == States(Set("at_end"))
+      targetGoalPropositions = States(Set("at_end")),
+      goalReached = (s: States) => s == States(Set("at_end"))
     )
 
     val plan = stripsPlan(problem, Set(moveAction))
@@ -58,7 +59,8 @@ class STRIPSTest extends FunSuite {
       Action("move", _.has("at_start"), Set(_.add("at_middle")))
     val problem = Problem(
       initialStates = States(Set("at_start")),
-      _ == States(Set("at_end"))
+      targetGoalPropositions = States(Set("at_end")),
+      goalReached = (s: States) => s == States(Set("at_end"))
     )
 
     val plan = stripsPlan(problem, Set(moveAction))
@@ -106,7 +108,8 @@ class STRIPSTest extends FunSuite {
 
     val problem = Problem(
       initialStates = States(Set(atStart, hungry)),
-      _.has(atEnd)
+      targetGoalPropositions = States(Set(atEnd)),
+      goalReached = (s: States) => s.has(atEnd)
     )
 
     val aStarPlan: List[Action] = stripsPlan(problem, actions)
@@ -122,7 +125,8 @@ class STRIPSTest extends FunSuite {
       Action("toggle_back", _.has("B"), Set(_.remove("B"), _.add("A")))
     val problem = Problem(
       initialStates = States("A"),
-      _.has("C")
+      targetGoalPropositions = States(Set("C")),
+      goalReached = (s: States) => s.has("C")
     )
     val plan = stripsPlan(problem, Set(action1, action2))
     assert(plan.isEmpty)
@@ -135,7 +139,8 @@ class STRIPSTest extends FunSuite {
 
     val problem = Problem(
       initialStates = States("A"),
-      _.has("C")
+      targetGoalPropositions = States(Set("C")),
+      goalReached = (s: States) => s.has("C")
     )
     val plan = stripsPlan(problem, Set(action1, action2, action3))
     assertEquals(plan, List(action1)) // Should choose shortest path
@@ -148,7 +153,8 @@ class STRIPSTest extends FunSuite {
 
     val problem = Problem(
       initialStates = States("A"),
-      _.has("D")
+      targetGoalPropositions = States(Set("D")),
+      goalReached = (s: States) => s.has("D")
     )
     val plan = stripsPlan(problem, Set(action1, action2, action3))
     assertEquals(plan, List(action1, action2, action3))
@@ -157,7 +163,8 @@ class STRIPSTest extends FunSuite {
   test("stripsPlan should handle multiple goal conditions") {
     val problem = Problem(
       initialStates = States("A"),
-      states => states.has("B", "C", "D")
+      targetGoalPropositions = States(Set("B", "C", "D")),
+      goalReached = (states: States) => states.has("B", "C", "D")
     )
     val action =
       Action("multi", _.has("A"), Set(_.add("B"), _.add("C"), _.add("D")))
@@ -169,7 +176,8 @@ class STRIPSTest extends FunSuite {
     val action = Action("noop", _.has("A"), Set())
     val problem = Problem(
       initialStates = States("A"),
-      _.has("B")
+      targetGoalPropositions = States(Set("B")),
+      goalReached = (s: States) => s.has("B")
     )
     val plan = stripsPlan(problem, Set(action))
     assert(plan.isEmpty)
@@ -185,7 +193,8 @@ class STRIPSTest extends FunSuite {
   test("stripsPlan should handle resource consumption and production") {
     val problem = Problem(
       initialStates = States("has_money", "at_store"),
-      _.has("has_item")
+      targetGoalPropositions = States(Set("has_item")),
+      goalReached = (s: States) => s.has("has_item")
     )
     val buyAction = Action(
       "buy",
@@ -203,7 +212,8 @@ class STRIPSTest extends FunSuite {
 
     val problem = Problem(
       initialStates = States("state0"),
-      _.has("state100")
+      targetGoalPropositions = States(Set("state100")),
+      goalReached = (s: States) => s.has("state100")
     )
 
     val plan = stripsPlan(problem, actions)
@@ -229,7 +239,8 @@ class STRIPSTest extends FunSuite {
 
     val problem = Problem(
       initialStates = States(Set("at_home", "has_car")),
-      _.has("at_store")
+      targetGoalPropositions = States(Set("at_store")),
+      goalReached = (s: States) => s.has("at_store")
     )
 
     val plan = stripsPlan(problem, Set(walkAction, driveAction))
@@ -257,7 +268,8 @@ class STRIPSTest extends FunSuite {
 
     val problem = Problem(
       initialStates = States("state0"),
-      _.has("state10000") // Unreachable goal
+      targetGoalPropositions = States(Set("state10000")),
+      goalReached = (s: States) => s.has("state10000") // Unreachable goal
     )
 
     // Set a small iteration limit to ensure it terminates quickly
@@ -282,7 +294,8 @@ class STRIPSTest extends FunSuite {
 
     val problem = Problem(
       initialStates = States("A"),
-      _.has("C")
+      targetGoalPropositions = States(Set("C")),
+      goalReached = (s: States) => s.has("C")
     )
 
     val plan = stripsPlan(problem, Set(cheapAction) ++ expensiveRoute)
@@ -290,5 +303,134 @@ class STRIPSTest extends FunSuite {
       plan,
       List(cheapAction)
     ) // Should choose path with total cost 1 over path with total cost 4
+  }
+
+  test("getApplicableActions with empty action set should return empty set") {
+    val state = States(Set("A"))
+    val actions = Set.empty[Action]
+    assertEquals(getApplicableActions(state, actions), Set.empty[Action])
+  }
+
+  test(
+    "getApplicableActions with no applicable actions should return empty set"
+  ) {
+    val state = States(Set("A"))
+    val action1 = Action("action1", _.has("B"), Set(_.add("C")))
+    val action2 = Action("action2", _.has("D"), Set(_.add("E")))
+    val actions = Set(action1, action2)
+    assertEquals(getApplicableActions(state, actions), Set.empty[Action])
+  }
+
+  test(
+    "getApplicableActions with all actions applicable should return all actions"
+  ) {
+    val state = States(Set("A", "B"))
+    val action1 = Action("action1", _.has("A"), Set(_.add("C")))
+    val action2 = Action("action2", _.has("B"), Set(_.add("D")))
+    val actions = Set(action1, action2)
+    assertEquals(getApplicableActions(state, actions), actions)
+  }
+
+  test("applyAction with no effects should not change the state") {
+    val initialState = States("A", "B")
+    val noopAction = Action("noop", _.has("A"), Set.empty) // No effects
+    val finalState = applyAction(initialState, noopAction)
+    assertEquals(finalState, initialState)
+  }
+
+  test("applyAction with conflicting effects should apply them sequentially") {
+    val initialState = States("A")
+    // Action adds "B", then removes "B", then adds "C"
+    val action = Action(
+      "conflicting",
+      _.has("A"),
+      Set(_.add("B"), _.remove("B"), _.add("C"))
+    )
+    val expectedState = States("A", "C") // "B" is added then removed
+    assertEquals(applyAction(initialState, action), expectedState)
+  }
+
+  test("stripsPlan with no actions should return an empty plan") {
+    val problem = Problem(
+      initialStates = States("A"),
+      targetGoalPropositions = States("B"),
+      goalReached = _.has("B")
+    )
+    val plan = stripsPlan(problem, Set.empty[Action])
+    assert(plan.isEmpty, "Plan should be empty when no actions are provided")
+  }
+
+  test(
+    "stripsPlan when initial state is goal state should return an empty plan"
+  ) {
+    val problem = Problem(
+      initialStates = States("A", "B"),
+      targetGoalPropositions = States("B"),
+      goalReached = _.has("B")
+    )
+    val action = Action("some_action", _.has("A"), Set(_.add("C")))
+    val plan = stripsPlan(problem, Set(action))
+    assert(
+      plan.isEmpty,
+      "Plan should be empty if initial state is already the goal"
+    )
+  }
+
+  test("stripsPlan should prefer zero-cost actions") {
+    val actionFree =
+      Action("free_action", _.has("A"), Set(_.add("B")), cost = 0)
+    val actionCostly =
+      Action("costly_action", _.has("A"), Set(_.add("B")), cost = 5)
+    val problem = Problem(
+      initialStates = States("A"),
+      targetGoalPropositions = States("B"),
+      goalReached = _.has("B")
+    )
+    val plan = stripsPlan(problem, Set(actionFree, actionCostly))
+    assertEquals(plan, List(actionFree))
+  }
+
+  test(
+    "stripsPlan should find optimal path even with potentially misleading heuristic target"
+  ) {
+    val actionToIntermediate = Action(
+      "to_intermediate",
+      _.has("start"),
+      Set((s: States) => s.remove("start").add("intermediate")),
+      cost = 1
+    )
+    val actionFromIntermediateToGoal = Action(
+      "intermediate_to_goal",
+      _.has("intermediate"),
+      Set((s: States) => s.remove("intermediate").add("goal")),
+      cost = 5
+    ) // Total cost 6 via intermediate
+    val actionDirectToGoal = Action(
+      "direct_to_goal",
+      _.has("start"),
+      Set((s: States) => s.remove("start").add("goal")),
+      cost = 3
+    ) // Optimal
+
+    val problem = Problem(
+      initialStates = States("start"),
+      // Heuristic targets "intermediate" strongly, but "goal" is the true objective
+      targetGoalPropositions = States("intermediate", "goal"),
+      goalReached = _.has("goal")
+    )
+
+    val plan = stripsPlan(
+      problem,
+      Set(
+        actionToIntermediate,
+        actionFromIntermediateToGoal,
+        actionDirectToGoal
+      )
+    )
+    assertEquals(
+      plan,
+      List(actionDirectToGoal),
+      "Should choose the direct, cheaper path to the actual goal"
+    )
   }
 }

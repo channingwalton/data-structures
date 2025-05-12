@@ -35,7 +35,8 @@ case class Action(
 
 case class Problem(
     initialStates: States,
-    goalReached: States => Boolean
+    targetGoalPropositions: States, // Added: The set of facts for the heuristic to target
+    goalReached: States => Boolean // Remains: The definitive function to check if goal is met
 )
 
 // https://www.redblobgames.com/pathfinding/a-star/introduction.html
@@ -44,19 +45,29 @@ def stripsPlan(
     actions: Set[Action],
     maxIterations: Int = 100000
 ): List[Action] = {
-  // Precompute action effects and goal facts for faster lookup
+  // Precompute action effects for faster lookup
   val actionsByPrecondition: Map[States => Boolean, Set[Action]] =
     actions.groupBy(_.applicable)
-  val goalFacts = problem.initialStates
+  // Removed: val goalFacts = problem.initialStates (this was the problematic line)
 
   case class Node(state: States, plan: List[Action], cost: Int)
 
   def heuristic(state: States): Int = {
-    val missingGoals = goalFacts.difference(state).size
-    val availableActions = actionsByPrecondition.count { case (pre, _) =>
-      pre(state)
+    // Calculate missing goals based on the new targetGoalPropositions from the Problem.
+    // This now correctly represents facts in the target goal set that are NOT in the current state.
+    val missingGoals = problem.targetGoalPropositions.difference(state).size
+
+    // This part counts how many groups of actions (grouped by their precondition function)
+    // are applicable in the current state.
+    // Subtracting it makes states with fewer applicable action groups (potentially more constrained)
+    // appear worse if missingGoals is high, or better if missingGoals is low.
+    val applicableActionGroups = actionsByPrecondition.count {
+      case (preconditionFunction, _) =>
+        preconditionFunction(state)
     }
-    missingGoals * 10 - availableActions
+    // A common heuristic pattern: (cost to achieve missing goals) - (measure of state "flexibility" or "progress")
+    // The weighting (e.g., * 10) can be tuned.
+    missingGoals * 10 - applicableActionGroups
   }
 
   // Use mutable priority queue for efficient frontier management
@@ -80,6 +91,7 @@ def stripsPlan(
     iterations += 1
     val node = frontier.dequeue()
 
+    // The problem.goalReached function is still the ultimate decider for a solution
     if (problem.goalReached(node.state)) return node.plan
 
     if (!visited.contains(node.state)) {
@@ -87,7 +99,7 @@ def stripsPlan(
 
       // Get applicable actions efficiently using precomputed map
       val applicableActions = actionsByPrecondition
-        .filter(_._1(node.state))
+        .filter(_._1(node.state)) // _._1 is the precondition function
         .values
         .flatten
 

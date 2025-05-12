@@ -23,3 +23,5 @@ lazy val root = project
       ScalacOptions.other("-source:future")
     )
   )
+
+addCommandAlias("commitCheck", "test")
