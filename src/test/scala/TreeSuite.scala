@@ -1,4 +1,6 @@
-class TreeSuite extends munit.FunSuite {
+import munit.FunSuite
+
+class TreeSuite extends FunSuite {
 
   test("max depth of leaf") {
     assertEquals(Leaf("a").depth, 1)
