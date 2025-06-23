@@ -24,4 +24,4 @@ lazy val root = project
     )
   )
 
-addCommandAlias("commitCheck", "test")
+addCommandAlias("commitCheck", "clean;test;scalafmtSbt;scalafmtAll;scalafixAll")
