@@ -1,6 +1,5 @@
 import scala.reflect.ClassTag
 
-@annotation.nowarn("msg=unused")
 final class ThreadSafeCircularBuffer[A: ClassTag](val capacity: Int):
   assert(capacity > 0, "capacity must be > 0")
 
