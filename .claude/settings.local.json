@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__memory__read_graph",
+      "Bash(ls:*)",
+      "Bash(bloop test:*)",
+      "mcp__memory__add_observations"
+    ],
+    "deny": []
+  }
+}

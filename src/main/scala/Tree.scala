@@ -6,17 +6,17 @@ sealed trait Tree[+A]:
     case Branch(_, left, right) => 1 + math.max(left.depth, right.depth)
 
   def inOrder: List[A] = this match
-    case Leaf(value) => List(value)
+    case Leaf(value)                => List(value)
     case Branch(value, left, right) =>
       left.inOrder ++ List(value) ++ right.inOrder
 
   def preOrder: List[A] = this match
-    case Leaf(value) => List(value)
+    case Leaf(value)                => List(value)
     case Branch(value, left, right) =>
       List(value) ++ left.preOrder ++ right.preOrder
 
   def postOrder: List[A] = this match
-    case Leaf(value) => List(value)
+    case Leaf(value)                => List(value)
     case Branch(value, left, right) =>
       left.postOrder ++ right.postOrder ++ List(value)
 
