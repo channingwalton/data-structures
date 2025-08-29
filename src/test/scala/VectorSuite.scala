@@ -5,7 +5,6 @@ class VectorSuite extends munit.FunSuite {
     assert(v.size == 0)
   }
 
-
   test("append multiple elements") {
     val v = Vector
       .empty[Int]
@@ -48,14 +47,14 @@ class VectorSuite extends munit.FunSuite {
     val original = Vector.empty[Int].append(1).append(2)
     val afterAppend = original.append(3)
     val afterPrepend = original.prepend(0)
-    
+
     assert(original.size == 2)
     assert(original.get(0).contains(1))
     assert(original.get(1).contains(2))
-    
+
     assert(afterAppend.size == 3)
     assert(afterAppend.get(2).contains(3))
-    
+
     assert(afterPrepend.size == 3)
     assert(afterPrepend.get(0).contains(0))
     assert(afterPrepend.get(1).contains(1))
@@ -80,7 +79,7 @@ class VectorSuite extends munit.FunSuite {
   test("get boundary conditions") {
     val empty = Vector.empty[Int]
     assert(empty.get(0).isEmpty)
-    
+
     val single = Vector.empty[Int].append(42)
     assert(single.get(-1).isEmpty)
     assert(single.get(0).contains(42))
@@ -116,7 +115,7 @@ class VectorSuite extends munit.FunSuite {
 
     val v3 = (1 to 16).foldLeft(Vector.empty[Int])((acc, i) => acc.append(i))
     assert(v3.size == 16)
-    
+
     val v4 = v3.append(17)
     assert(v4.size == 17)
     assert(v4.get(16).contains(17))
