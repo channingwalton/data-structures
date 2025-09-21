@@ -10,7 +10,9 @@ case class Vector[A: ClassTag](
 
   def append(element: A): Vector[A] = {
     if (actualSize < elements.length) {
-      val newElements = elements.clone()
+      // Create new array with same capacity, copy existing elements + new element
+      val newElements = Array.ofDim[A](elements.length)
+      Array.copy(elements, 0, newElements, 0, actualSize)
       newElements(actualSize) = element
       Vector(newElements, actualSize + 1)
     } else {
