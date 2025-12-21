@@ -47,12 +47,15 @@ final case class HashMap[K: ClassTag, V: ClassTag](
 
   def put(k: K, v: V): Unit =
     var pos = index(k)
-    while (keys(pos) != null)
+    while keys(pos) != null && !containsKeyAt(k, pos) do
       pos = (pos + 1) % capacity
-    keys(pos) = Some(k)
-    values(pos) = Some(v)
-    entries = entries + 1
-    rebalance()
+    val isUpdate = keys(pos) != null
+    if isUpdate then values(pos) = Some(v)
+    else
+      keys(pos) = Some(k)
+      values(pos) = Some(v)
+      entries = entries + 1
+      rebalance()
 
   def keySet: Set[K] =
     keys.collect { case Some(k) => k }.toSet
