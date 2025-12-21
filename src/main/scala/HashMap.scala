@@ -1,6 +1,4 @@
-import scala.reflect.ClassTag
-
-final class HashMap[K: ClassTag, V: ClassTag](
+final class HashMap[K, V](
     initialCapacity: Int = 128,
     loadFactor: Float = 0.75f
 ):
@@ -8,8 +6,8 @@ final class HashMap[K: ClassTag, V: ClassTag](
   require(loadFactor > 0 && loadFactor < 1, "loadFactor must be in (0, 1)")
 
   private var capacity: Int = initialCapacity
-  private var keys: Array[K] = new Array[K](capacity)
-  private var values: Array[V] = new Array[V](capacity)
+  private var keys: Array[AnyRef] = new Array[AnyRef](capacity)
+  private var values: Array[AnyRef] = new Array[AnyRef](capacity)
   private var entries: Int = 0
 
   def isEmpty: Boolean = entries == 0
@@ -22,7 +20,7 @@ final class HashMap[K: ClassTag, V: ClassTag](
       pos = (pos + 1) % capacity
       if pos == start then return None
     if keys(pos) == null then None
-    else Option(values(pos))
+    else Some(values(pos).asInstanceOf[V])
 
   def contains(k: K): Boolean =
     get(k).isDefined
@@ -44,21 +42,21 @@ final class HashMap[K: ClassTag, V: ClassTag](
       pos = (pos + 1) % capacity
       if pos == start then return None
     if keys(pos) != null && containsKeyAt(k, pos) then
-      val oldValue = values(pos)
-      keys(pos) = null.asInstanceOf[K]
-      values(pos) = null.asInstanceOf[V]
+      val oldValue = values(pos).asInstanceOf[V]
+      keys(pos) = null
+      values(pos) = null
       entries = entries - 1
       rehashCluster(pos)
-      Option(oldValue)
+      Some(oldValue)
     else None
 
   private def rehashCluster(removedPos: Int): Unit =
     var pos = (removedPos + 1) % capacity
     while keys(pos) != null do
-      val k = keys(pos)
-      val v = values(pos)
-      keys(pos) = null.asInstanceOf[K]
-      values(pos) = null.asInstanceOf[V]
+      val k = keys(pos).asInstanceOf[K]
+      val v = values(pos).asInstanceOf[V]
+      keys(pos) = null
+      values(pos) = null
       entries = entries - 1
       val _ = put(k, v)
       pos = (pos + 1) % capacity
@@ -74,18 +72,20 @@ final class HashMap[K: ClassTag, V: ClassTag](
         )
     val isUpdate = keys(pos) != null
     if isUpdate then
-      val oldValue = values(pos)
-      values(pos) = v
-      Option(oldValue)
+      val oldValue = values(pos).asInstanceOf[V]
+      values(pos) = v.asInstanceOf[AnyRef]
+      Some(oldValue)
     else
-      keys(pos) = k
-      values(pos) = v
+      keys(pos) = k.asInstanceOf[AnyRef]
+      values(pos) = v.asInstanceOf[AnyRef]
       entries = entries + 1
       rebalance()
       None
 
   def keySet: Set[K] =
-    keys.filter(_ != null).toSet
+    val builder = Set.newBuilder[K]
+    for k <- keys if k != null do builder += k.asInstanceOf[K]
+    builder.result()
 
   private def rebalance(): Unit =
     if entries >= capacity * loadFactor then
@@ -93,10 +93,12 @@ final class HashMap[K: ClassTag, V: ClassTag](
       val oldValues = values
       capacity = capacity * 2
       entries = 0
-      keys = new Array[K](capacity)
-      values = new Array[V](capacity)
+      keys = new Array[AnyRef](capacity)
+      values = new Array[AnyRef](capacity)
       for i <- oldKeys.indices do
-        if oldKeys(i) != null then { val _ = put(oldKeys(i), oldValues(i)) }
+        if oldKeys(i) != null then {
+          val _ = put(oldKeys(i).asInstanceOf[K], oldValues(i).asInstanceOf[V])
+        }
 
   override def toString: String =
     keys.indices
@@ -105,4 +107,4 @@ final class HashMap[K: ClassTag, V: ClassTag](
       .mkString("HashMap(", ", ", ")")
 
 object HashMap:
-  def empty[K: ClassTag, V: ClassTag]: HashMap[K, V] = HashMap()
+  def empty[K, V]: HashMap[K, V] = HashMap()

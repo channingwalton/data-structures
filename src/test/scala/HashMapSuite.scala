@@ -159,3 +159,47 @@ class HashMapSuite extends munit.FunSuite:
     val _ = hm.remove("a")
     assert(!hm.contains("a"))
   }
+
+  test("primitive keys: remove does not create phantom key 0") {
+    // Arrange
+    val hm = HashMap.empty[Int, String]
+    val _ = hm.put(5, "five")
+
+    // Act
+    val _ = hm.remove(5)
+
+    // Assert - key 0 should not exist as a phantom entry
+    assertEquals(
+      hm.contains(0),
+      false,
+      "Phantom key 0 should not exist after removing key 5"
+    )
+    assertEquals(
+      hm.get(0),
+      None,
+      "get(0) should return None, not a phantom value"
+    )
+    assertEquals(hm.size, 0, "Size should be 0 after removing the only entry")
+  }
+
+  test("primitive keys: basic operations work correctly") {
+    // Arrange
+    val hm = HashMap.empty[Int, String]
+
+    // Act
+    val _ = hm.put(1, "one")
+    val _ = hm.put(2, "two")
+    val _ = hm.put(0, "zero") // Key 0 specifically
+
+    // Assert
+    assertEquals(hm.get(0), Some("zero"))
+    assertEquals(hm.get(1), Some("one"))
+    assertEquals(hm.get(2), Some("two"))
+    assertEquals(hm.size, 3)
+
+    // Remove and verify
+    val _ = hm.remove(1)
+    assertEquals(hm.get(1), None)
+    assertEquals(hm.get(0), Some("zero"), "Key 0 should still exist")
+    assertEquals(hm.size, 2)
+  }
