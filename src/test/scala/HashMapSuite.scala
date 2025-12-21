@@ -42,3 +42,11 @@ class HashMapSuite extends munit.FunSuite:
     assert(hm.size == 100)
     for i <- 0 until 100 do assert(hm.get(i.toString).contains(i), s"i = $i")
   }
+
+  test("put updates existing key") {
+    val hm = HashMap.empty[String, Int]
+    hm.put("a", 1)
+    hm.put("a", 2)
+    assert(hm.size == 1)
+    assert(hm.get("a").contains(2))
+  }
