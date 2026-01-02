@@ -136,4 +136,76 @@ class VectorSuite extends munit.FunSuite {
       s"1000 appends took ${durationMs}ms - should be much faster with capacity management"
     )
   }
+
+  test("map transforms each element") {
+    val v = Vector.empty[Int].append(1).append(2).append(3)
+    val doubled = v.map(_ * 2)
+    assert(doubled.size == 3)
+    assert(doubled.get(0).contains(2))
+    assert(doubled.get(1).contains(4))
+    assert(doubled.get(2).contains(6))
+  }
+
+  test("map on empty vector returns empty vector") {
+    val v = Vector.empty[Int]
+    val result = v.map(_ * 2)
+    assert(result.isEmpty)
+    assert(result.size == 0)
+  }
+
+  test("map changes element type") {
+    val v = Vector.empty[Int].append(1).append(2).append(3)
+    val strings = v.map(_.toString)
+    assert(strings.size == 3)
+    assert(strings.get(0).contains("1"))
+    assert(strings.get(1).contains("2"))
+    assert(strings.get(2).contains("3"))
+  }
+
+  test("foldLeft aggregates elements from left to right") {
+    val v = Vector.empty[Int].append(1).append(2).append(3).append(4)
+    val sum = v.foldLeft(0)(_ + _)
+    assert(sum == 10)
+  }
+
+  test("foldLeft on empty vector returns initial value") {
+    val v = Vector.empty[Int]
+    val result = v.foldLeft(42)(_ + _)
+    assert(result == 42)
+  }
+
+  test("foldLeft respects left-to-right order") {
+    val v = Vector.empty[String].append("a").append("b").append("c")
+    val result = v.foldLeft("")(_ + _)
+    assert(result == "abc")
+  }
+
+  test("filter keeps matching elements") {
+    val v = Vector.empty[Int].append(1).append(2).append(3).append(4).append(5)
+    val evens = v.filter(_ % 2 == 0)
+    assert(evens.size == 2)
+    assert(evens.get(0).contains(2))
+    assert(evens.get(1).contains(4))
+  }
+
+  test("filter on empty vector returns empty vector") {
+    val v = Vector.empty[Int]
+    val result = v.filter(_ > 0)
+    assert(result.isEmpty)
+  }
+
+  test("filter with no matches returns empty vector") {
+    val v = Vector.empty[Int].append(1).append(2).append(3)
+    val result = v.filter(_ > 10)
+    assert(result.isEmpty)
+  }
+
+  test("filter with all matches returns equivalent vector") {
+    val v = Vector.empty[Int].append(1).append(2).append(3)
+    val result = v.filter(_ > 0)
+    assert(result.size == 3)
+    assert(result.get(0).contains(1))
+    assert(result.get(1).contains(2))
+    assert(result.get(2).contains(3))
+  }
 }

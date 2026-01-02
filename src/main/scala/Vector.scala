@@ -44,6 +44,42 @@ case class Vector[A: ClassTag](
       Some(elements(index))
     else
       None
+
+  def map[B: ClassTag](f: A => B): Vector[B] = {
+    val newElements = Array.ofDim[B](actualSize)
+    var i = 0
+    while (i < actualSize) {
+      newElements(i) = f(elements(i))
+      i += 1
+    }
+    Vector(newElements, actualSize)
+  }
+
+  def foldLeft[B](z: B)(f: (B, A) => B): B = {
+    var acc = z
+    var i = 0
+    while (i < actualSize) {
+      acc = f(acc, elements(i))
+      i += 1
+    }
+    acc
+  }
+
+  def filter(p: A => Boolean): Vector[A] = {
+    val temp = Array.ofDim[A](actualSize)
+    var count = 0
+    var i = 0
+    while (i < actualSize) {
+      if (p(elements(i))) {
+        temp(count) = elements(i)
+        count += 1
+      }
+      i += 1
+    }
+    val result = Array.ofDim[A](count)
+    Array.copy(temp, 0, result, 0, count)
+    Vector(result, count)
+  }
 }
 
 object Vector {
