@@ -87,6 +87,23 @@ final class HashMap[K, V](
     for k <- keys if k != null do builder += k.asInstanceOf[K]
     builder.result()
 
+  def iterator: Iterator[(K, V)] = new Iterator[(K, V)]:
+    private var idx = 0
+    private def advanceToNextEntry(): Unit =
+      while idx < capacity && keys(idx) == null do idx += 1
+
+    advanceToNextEntry()
+
+    def hasNext: Boolean = idx < capacity
+
+    def next(): (K, V) =
+      if !hasNext then
+        throw new NoSuchElementException("next on empty iterator")
+      val result = (keys(idx).asInstanceOf[K], values(idx).asInstanceOf[V])
+      idx += 1
+      advanceToNextEntry()
+      result
+
   private def rebalance(): Unit =
     if entries >= capacity * loadFactor then
       val oldKeys = keys

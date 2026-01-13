@@ -203,3 +203,29 @@ class HashMapSuite extends munit.FunSuite:
     assertEquals(hm.get(0), Some("zero"), "Key 0 should still exist")
     assertEquals(hm.size, 2)
   }
+
+  test("iterator yields all key-value pairs") {
+    val hm = HashMap.empty[String, Int]
+    val _ = hm.put("a", 1)
+    val _ = hm.put("b", 2)
+    val _ = hm.put("c", 3)
+
+    val pairs = hm.iterator.toSet
+    assertEquals(pairs, Set(("a", 1), ("b", 2), ("c", 3)))
+  }
+
+  test("iterator on empty map yields nothing") {
+    val hm = HashMap.empty[String, Int]
+    assert(!hm.iterator.hasNext)
+    assertEquals(hm.iterator.toList, List.empty)
+  }
+
+  test("iterator throws NoSuchElementException when exhausted") {
+    val hm = HashMap.empty[String, Int]
+    val _ = hm.put("a", 1)
+    val it = hm.iterator
+    val _ = it.next()
+    intercept[NoSuchElementException] {
+      it.next()
+    }
+  }
