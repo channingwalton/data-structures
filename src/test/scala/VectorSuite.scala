@@ -208,4 +208,41 @@ class VectorSuite extends munit.FunSuite {
     assert(result.get(1).contains(2))
     assert(result.get(2).contains(3))
   }
+
+  test("iterator on empty vector has no elements") {
+    val v = Vector.empty[Int]
+    val it = v.iterator
+    assert(!it.hasNext)
+  }
+
+  test("iterator yields elements in order") {
+    val v = Vector.empty[Int].append(1).append(2).append(3)
+    val it = v.iterator
+    assert(it.hasNext)
+    assert(it.next() == 1)
+    assert(it.hasNext)
+    assert(it.next() == 2)
+    assert(it.hasNext)
+    assert(it.next() == 3)
+    assert(!it.hasNext)
+  }
+
+  test("iterator works with for-comprehension") {
+    val v = Vector.empty[Int].append(1).append(2).append(3)
+    var sum = 0
+    for (x <- v.iterator) sum += x
+    assert(sum == 6)
+  }
+
+  test("iterator is single-use") {
+    val v = Vector.empty[Int].append(1).append(2)
+    val it = v.iterator
+    assert(it.next() == 1)
+    assert(it.next() == 2)
+    assert(!it.hasNext)
+    // Second iteration requires new iterator
+    val it2 = v.iterator
+    assert(it2.hasNext)
+    assert(it2.next() == 1)
+  }
 }

@@ -80,6 +80,16 @@ case class Vector[A: ClassTag](
     Array.copy(temp, 0, result, 0, count)
     Vector(result, count)
   }
+
+  def iterator: Iterator[A] = new Iterator[A] {
+    private var index = 0
+    def hasNext: Boolean = index < actualSize
+    def next(): A = {
+      val elem = elements(index)
+      index += 1
+      elem
+    }
+  }
 }
 
 object Vector {
