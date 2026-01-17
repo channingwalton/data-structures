@@ -20,6 +20,11 @@ sealed trait Tree[+A]:
     case Branch(value, left, right) =>
       left.postOrder ++ right.postOrder ++ List(value)
 
+  def map[B](f: A => B): Tree[B] = this match
+    case Leaf(value)                => Leaf(f(value))
+    case Branch(value, left, right) =>
+      Branch(f(value), left.map(f), right.map(f))
+
 final case class Leaf[A](value: A) extends Tree[A]
 final case class Branch[A](value: A, left: Tree[A], right: Tree[A])
     extends Tree[A]

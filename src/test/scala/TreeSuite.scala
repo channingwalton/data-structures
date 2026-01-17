@@ -51,4 +51,14 @@ class TreeSuite extends FunSuite {
     assertEquals(tree.postOrder, List(1, 3, 2, 5, 4))
   }
 
+  test("map on a leaf transforms the value") {
+    val leaf = Leaf(5)
+    assertEquals(leaf.map(_ * 2), Leaf(10))
+  }
+
+  test("map on a branch transforms all values") {
+    val tree = Branch(2, Leaf(1), Leaf(3))
+    assertEquals(tree.map(_ * 10), Branch(20, Leaf(10), Leaf(30)))
+  }
+
 }
