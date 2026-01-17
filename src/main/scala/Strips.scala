@@ -71,7 +71,7 @@ def stripsPlan(
   }
 
   // Use mutable priority queue for efficient frontier management
-  val frontier = mutable.PriorityQueue.empty[Node](
+  val frontier = mutable.PriorityQueue.empty[Node](using
     Ordering.by[Node, Int](n => -(n.cost + heuristic(n.state)))
   )
 

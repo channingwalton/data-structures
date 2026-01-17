@@ -1,6 +1,6 @@
 import org.typelevel.scalacoptions.ScalacOptions
 
-val scala3Version = "3.6.4"
+val scala3Version = "3.7.4"
 
 lazy val root = project
   .in(file("."))
@@ -19,8 +19,7 @@ lazy val root = project
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
     tpolecatScalacOptions ++= Set(
-      ScalacOptions.other("-java-output-version:21"),
-      ScalacOptions.other("-source:future")
+      ScalacOptions.other("-java-output-version:21")
     )
   )
 
