@@ -13,42 +13,40 @@ final class HashMap[K, V](
   def isEmpty: Boolean = entries == 0
   def size: Int = entries
 
-  def get(k: K): Option[V] =
-    var pos = index(k)
-    val start = pos
-    while keys(pos) != null && !containsKeyAt(k, pos) do
+  /** Linear-probe to find the slot for key `k`. Returns the position of either
+    * the matching key or the first empty slot. Returns -1 if the table is full
+    * with no match (should not happen due to load factor).
+    */
+  private def probe(k: K): Int =
+    val start = index(k)
+    var pos = start
+    while keys(pos) != null && keys(pos) != k do
       pos = (pos + 1) % capacity
-      if pos == start then return None
-    if keys(pos) == null then None
+      if pos == start then return -1
+    pos
+
+  def get(k: K): Option[V] =
+    val pos = probe(k)
+    if pos == -1 || keys(pos) == null then None
     else Some(values(pos).asInstanceOf[V])
 
   def contains(k: K): Boolean =
     get(k).isDefined
 
-  private def index(key: K): Int = {
-    var h = key.hashCode()
-    h = h ^ (h >>> 16) // Mix high bits into low bits
-    h = (h & 0x7fffffff) % capacity // Make positive and get index
-    h
-  }
-
-  private def containsKeyAt(k: K, pos: Int): Boolean =
-    keys(pos) == k
+  private def index(key: K): Int =
+    val h = key.hashCode() ^ (key.hashCode() >>> 16)
+    (h & 0x7fffffff) % capacity
 
   def remove(k: K): Option[V] =
-    var pos = index(k)
-    val start = pos
-    while keys(pos) != null && !containsKeyAt(k, pos) do
-      pos = (pos + 1) % capacity
-      if pos == start then return None
-    if keys(pos) != null && containsKeyAt(k, pos) then
+    val pos = probe(k)
+    if pos == -1 || keys(pos) == null then None
+    else
       val oldValue = values(pos).asInstanceOf[V]
       keys(pos) = null
       values(pos) = null
-      entries = entries - 1
+      entries -= 1
       rehashCluster(pos)
       Some(oldValue)
-    else None
 
   private def rehashCluster(removedPos: Int): Unit =
     var pos = (removedPos + 1) % capacity
@@ -57,28 +55,24 @@ final class HashMap[K, V](
       val v = values(pos).asInstanceOf[V]
       keys(pos) = null
       values(pos) = null
-      entries = entries - 1
+      entries -= 1
       val _ = put(k, v)
       pos = (pos + 1) % capacity
 
   def put(k: K, v: V): Option[V] =
-    var pos = index(k)
-    val start = pos
-    while keys(pos) != null && !containsKeyAt(k, pos) do
-      pos = (pos + 1) % capacity
-      if pos == start then
-        throw new IllegalStateException(
-          "HashMap is full - this should not happen"
-        )
-    val isUpdate = keys(pos) != null
-    if isUpdate then
+    val pos = probe(k)
+    if pos == -1 then
+      throw new IllegalStateException(
+        "HashMap is full - this should not happen"
+      )
+    if keys(pos) != null then
       val oldValue = values(pos).asInstanceOf[V]
       values(pos) = v.asInstanceOf[AnyRef]
       Some(oldValue)
     else
       keys(pos) = k.asInstanceOf[AnyRef]
       values(pos) = v.asInstanceOf[AnyRef]
-      entries = entries + 1
+      entries += 1
       rebalance()
       None
 

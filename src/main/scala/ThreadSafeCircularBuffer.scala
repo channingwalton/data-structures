@@ -6,7 +6,7 @@ final class ThreadSafeCircularBuffer[A: ClassTag](val capacity: Int):
   private val buffer = new Array[A](capacity)
   private var front: Int = 0
   private var rear: Int = 0
-  private var currentSize: Int = if (capacity > 0) 0 else 0
+  private var currentSize: Int = 0
 
   def isEmpty: Boolean = synchronized { currentSize == 0 }
   def size: Int = synchronized { currentSize }
