@@ -18,6 +18,7 @@ final class HashMap[K, V](
     * with no match (should not happen due to load factor).
     */
   private def probe(k: K): Int =
+    require(k != null, "null keys are not supported")
     val start = index(k)
     var pos = start
     while keys(pos) != null && keys(pos) != k do
@@ -49,15 +50,15 @@ final class HashMap[K, V](
       Some(oldValue)
 
   private def rehashCluster(removedPos: Int): Unit =
+    val toReinsert = scala.collection.mutable.ArrayBuffer.empty[(K, V)]
     var pos = (removedPos + 1) % capacity
     while keys(pos) != null do
-      val k = keys(pos).asInstanceOf[K]
-      val v = values(pos).asInstanceOf[V]
+      toReinsert += ((keys(pos).asInstanceOf[K], values(pos).asInstanceOf[V]))
       keys(pos) = null
       values(pos) = null
       entries -= 1
-      val _ = put(k, v)
       pos = (pos + 1) % capacity
+    toReinsert.foreach((k, v) => put(k, v))
 
   def put(k: K, v: V): Option[V] =
     val pos = probe(k)

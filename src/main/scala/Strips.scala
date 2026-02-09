@@ -19,7 +19,7 @@ object States:
 case class Action(
     name: String,
     applicable: States => Boolean,
-    effects: Set[States => States],
+    effects: List[States => States],
     cost: Int = 1
 )
 

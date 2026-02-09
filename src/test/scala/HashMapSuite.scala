@@ -220,6 +220,39 @@ class HashMapSuite extends munit.FunSuite:
     assertEquals(hm.iterator.toList, List.empty)
   }
 
+  test("remove from near-capacity collision cluster preserves all entries") {
+    case class Collider(x: Int):
+      override def hashCode(): Int = 7
+
+    val hm = HashMap[Collider, Int](initialCapacity = 8, loadFactor = 0.75f)
+    // Insert 5 entries all hashing to same bucket in a capacity-8 map (threshold = 6)
+    for i <- 0 until 5 do { val _ = hm.put(Collider(i), i) }
+    // Remove first entry — rehashCluster must re-insert remaining 4
+    // If rebalance fires mid-rehash, entries could be lost without the fix
+    val _ = hm.remove(Collider(0))
+    assertEquals(hm.size, 4)
+    for i <- 1 until 5 do
+      assertEquals(
+        hm.get(Collider(i)),
+        Some(i),
+        s"Lost Collider($i) after remove"
+      )
+  }
+
+  test("null key throws IllegalArgumentException") {
+    val hm = HashMap.empty[String, Int]
+    interceptMessage[IllegalArgumentException](
+      "requirement failed: null keys are not supported"
+    ) {
+      hm.put(null, 1)
+    }
+    interceptMessage[IllegalArgumentException](
+      "requirement failed: null keys are not supported"
+    ) {
+      hm.get(null)
+    }
+  }
+
   test("iterator throws NoSuchElementException when exhausted") {
     val hm = HashMap.empty[String, Int]
     val _ = hm.put("a", 1)

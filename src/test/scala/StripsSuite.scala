@@ -4,9 +4,9 @@ class STRIPSTest extends FunSuite {
 
   test("getApplicableActions should return correct actions") {
     val state = States(Set("A", "B"))
-    val action1 = Action("action1", _.has("A"), Set(_.add("C")))
-    val action2 = Action("action2", _.has("C"), Set(_.add("D")))
-    val action3 = Action("action3", _.has("B"), Set(_.add("E")))
+    val action1 = Action("action1", _.has("A"), List(_.add("C")))
+    val action2 = Action("action2", _.has("C"), List(_.add("D")))
+    val action3 = Action("action3", _.has("B"), List(_.add("E")))
     val actions = Set(action1, action2, action3)
 
     val applicableActions = getApplicableActions(state, actions).map(_.name)
@@ -16,7 +16,7 @@ class STRIPSTest extends FunSuite {
   test("applyAction should correctly update state") {
     val initialState = States(Set("A", "B"))
     val action =
-      Action("action", _ == States("A"), Set(_.add("C"), _.remove("A")))
+      Action("action", _ == States("A"), List(_.add("C"), _.remove("A")))
     val expectedState = States("B", "C")
 
     assertEquals(applyAction(initialState, action), expectedState)
@@ -30,7 +30,7 @@ class STRIPSTest extends FunSuite {
       Action(
         "action",
         _ == States("A"),
-        Set(_.add("D"), _.remove("B"), _.add("E"))
+        List(_.add("D"), _.remove("B"), _.add("E"))
       )
     val expectedState = States("A", "C", "D", "E")
 
@@ -42,7 +42,7 @@ class STRIPSTest extends FunSuite {
       Action(
         "move",
         _ == States("at_start"),
-        Set(_.add("at_end"), _.remove("at_start"))
+        List(_.add("at_end"), _.remove("at_start"))
       )
     val problem = Problem(
       initialStates = States(Set("at_start")),
@@ -56,7 +56,7 @@ class STRIPSTest extends FunSuite {
 
   test("stripsPlan should return None when no plan is possible") {
     val moveAction =
-      Action("move", _.has("at_start"), Set(_.add("at_middle")))
+      Action("move", _.has("at_start"), List(_.add("at_middle")))
     val problem = Problem(
       initialStates = States(Set("at_start")),
       targetGoalPropositions = States(Set("at_end")),
@@ -78,25 +78,25 @@ class STRIPSTest extends FunSuite {
     val moveToKitchenAction = Action(
       "move to kitchen",
       _.doesNotHave(atKitchen),
-      Set(_.filterNot(_.startsWith(locationPrefix)), _.add(atKitchen))
+      List(_.filterNot(_.startsWith(locationPrefix)), _.add(atKitchen))
     )
 
     val doQuestAction = Action(
       "move to end",
       s => s.has(energyHigh) && s.doesNotHave(atEnd),
-      Set(_.filterNot(_.startsWith(locationPrefix)), _.add(atEnd))
+      List(_.filterNot(_.startsWith(locationPrefix)), _.add(atEnd))
     )
 
     val fireAction = Action(
       "fire weapon",
       _.has("has_weapon"),
-      Set(_.add("fire_weapon"))
+      List(_.add("fire_weapon"))
     )
 
     val eatAction = Action(
       "eat",
       _.has(hungry, atKitchen),
-      Set(
+      List(
         _.remove(hungry),
         _.filterNot(_.startsWith("energy_")),
         _.add(energyHigh)
@@ -120,9 +120,9 @@ class STRIPSTest extends FunSuite {
   }
 
   test("stripsPlan should handle cycles in the state space") {
-    val action1 = Action("toggle", _.has("A"), Set(_.remove("A"), _.add("B")))
+    val action1 = Action("toggle", _.has("A"), List(_.remove("A"), _.add("B")))
     val action2 =
-      Action("toggle_back", _.has("B"), Set(_.remove("B"), _.add("A")))
+      Action("toggle_back", _.has("B"), List(_.remove("B"), _.add("A")))
     val problem = Problem(
       initialStates = States("A"),
       targetGoalPropositions = States(Set("C")),
@@ -133,9 +133,9 @@ class STRIPSTest extends FunSuite {
   }
 
   test("stripsPlan should find optimal plan when multiple solutions exist") {
-    val action1 = Action("direct", _.has("A"), Set(_.add("C")))
-    val action2 = Action("indirect1", _.has("A"), Set(_.add("B")))
-    val action3 = Action("indirect2", _.has("B"), Set(_.add("C")))
+    val action1 = Action("direct", _.has("A"), List(_.add("C")))
+    val action2 = Action("indirect1", _.has("A"), List(_.add("B")))
+    val action3 = Action("indirect2", _.has("B"), List(_.add("C")))
 
     val problem = Problem(
       initialStates = States("A"),
@@ -147,9 +147,9 @@ class STRIPSTest extends FunSuite {
   }
 
   test("stripsPlan should handle dependent actions in correct order") {
-    val action1 = Action("first", _.has("A"), Set(_.add("B")))
-    val action2 = Action("second", _.has("B"), Set(_.add("C")))
-    val action3 = Action("third", _.has("C"), Set(_.add("D")))
+    val action1 = Action("first", _.has("A"), List(_.add("B")))
+    val action2 = Action("second", _.has("B"), List(_.add("C")))
+    val action3 = Action("third", _.has("C"), List(_.add("D")))
 
     val problem = Problem(
       initialStates = States("A"),
@@ -167,13 +167,13 @@ class STRIPSTest extends FunSuite {
       goalReached = (states: States) => states.has("B", "C", "D")
     )
     val action =
-      Action("multi", _.has("A"), Set(_.add("B"), _.add("C"), _.add("D")))
+      Action("multi", _.has("A"), List(_.add("B"), _.add("C"), _.add("D")))
     val plan = stripsPlan(problem, Set(action))
     assertEquals(plan, List(action))
   }
 
   test("stripsPlan should handle actions with no effects") {
-    val action = Action("noop", _.has("A"), Set())
+    val action = Action("noop", _.has("A"), List())
     val problem = Problem(
       initialStates = States("A"),
       targetGoalPropositions = States(Set("B")),
@@ -185,7 +185,7 @@ class STRIPSTest extends FunSuite {
 
   test("applyAction should preserve unaffected states") {
     val initialState = States("A", "B", "C")
-    val action = Action("modify_one", _.has("A"), Set(_.remove("A")))
+    val action = Action("modify_one", _.has("A"), List(_.remove("A")))
     val expectedState = States("B", "C")
     assertEquals(applyAction(initialState, action), expectedState)
   }
@@ -199,7 +199,7 @@ class STRIPSTest extends FunSuite {
     val buyAction = Action(
       "buy",
       _.has("has_money", "at_store"),
-      Set(_.remove("has_money"), _.add("has_item"))
+      List(_.remove("has_money"), _.add("has_item"))
     )
     val plan = stripsPlan(problem, Set(buyAction))
     assertEquals(plan, List(buyAction))
@@ -207,7 +207,7 @@ class STRIPSTest extends FunSuite {
 
   test("stripsPlan should handle larger state spaces efficiently") {
     val actions = (1 to 100).map { i =>
-      Action(s"action$i", _.has(s"state${i - 1}"), Set(_.add(s"state$i")))
+      Action(s"action$i", _.has(s"state${i - 1}"), List(_.add(s"state$i")))
     }.toSet
 
     val problem = Problem(
@@ -226,14 +226,14 @@ class STRIPSTest extends FunSuite {
     val walkAction = Action(
       "walk_to_store",
       _.has("at_home"),
-      Set(_.remove("at_home"), _.add("at_store")),
+      List(_.remove("at_home"), _.add("at_store")),
       cost = 2 // Walking takes more time/energy
     )
 
     val driveAction = Action(
       "drive_to_store",
       _.has("at_home", "has_car"),
-      Set(_.remove("at_home"), _.add("at_store")),
+      List(_.remove("at_home"), _.add("at_store")),
       cost = 1 // Driving is faster but requires a car
     )
 
@@ -254,7 +254,7 @@ class STRIPSTest extends FunSuite {
     // Create a problem with a very large search space
     val actions = (1 to 1000).map { i =>
       // Each action depends on previous state and creates new state
-      Action(s"action$i", _.has(s"state${i - 1}"), Set(_.add(s"state$i")))
+      Action(s"action$i", _.has(s"state${i - 1}"), List(_.add(s"state$i")))
     }.toSet
 
     // Add some misleading actions that create cycles but don't lead to goal
@@ -262,7 +262,7 @@ class STRIPSTest extends FunSuite {
       Action(
         s"cycle$i",
         _.has(s"state${i * 10}"),
-        Set(_.add(s"state${i * 10 - 5}"))
+        List(_.add(s"state${i * 10 - 5}"))
       )
     }.toSet
 
@@ -283,13 +283,13 @@ class STRIPSTest extends FunSuite {
     val cheapAction = Action(
       "cheap",
       _.has("A"),
-      Set(_.add("C")),
+      List(_.add("C")),
       cost = 1
     )
 
     val expensiveRoute = List(
-      Action("exp1", _.has("A"), Set(_.add("B")), cost = 2),
-      Action("exp2", _.has("B"), Set(_.add("C")), cost = 2)
+      Action("exp1", _.has("A"), List(_.add("B")), cost = 2),
+      Action("exp2", _.has("B"), List(_.add("C")), cost = 2)
     )
 
     val problem = Problem(
@@ -315,8 +315,8 @@ class STRIPSTest extends FunSuite {
     "getApplicableActions with no applicable actions should return empty set"
   ) {
     val state = States(Set("A"))
-    val action1 = Action("action1", _.has("B"), Set(_.add("C")))
-    val action2 = Action("action2", _.has("D"), Set(_.add("E")))
+    val action1 = Action("action1", _.has("B"), List(_.add("C")))
+    val action2 = Action("action2", _.has("D"), List(_.add("E")))
     val actions = Set(action1, action2)
     assertEquals(getApplicableActions(state, actions), Set.empty[Action])
   }
@@ -325,15 +325,15 @@ class STRIPSTest extends FunSuite {
     "getApplicableActions with all actions applicable should return all actions"
   ) {
     val state = States(Set("A", "B"))
-    val action1 = Action("action1", _.has("A"), Set(_.add("C")))
-    val action2 = Action("action2", _.has("B"), Set(_.add("D")))
+    val action1 = Action("action1", _.has("A"), List(_.add("C")))
+    val action2 = Action("action2", _.has("B"), List(_.add("D")))
     val actions = Set(action1, action2)
     assertEquals(getApplicableActions(state, actions), actions)
   }
 
   test("applyAction with no effects should not change the state") {
     val initialState = States("A", "B")
-    val noopAction = Action("noop", _.has("A"), Set.empty) // No effects
+    val noopAction = Action("noop", _.has("A"), List.empty) // No effects
     val finalState = applyAction(initialState, noopAction)
     assertEquals(finalState, initialState)
   }
@@ -344,7 +344,7 @@ class STRIPSTest extends FunSuite {
     val action = Action(
       "conflicting",
       _.has("A"),
-      Set(_.add("B"), _.remove("B"), _.add("C"))
+      List(_.add("B"), _.remove("B"), _.add("C"))
     )
     val expectedState = States("A", "C") // "B" is added then removed
     assertEquals(applyAction(initialState, action), expectedState)
@@ -368,7 +368,7 @@ class STRIPSTest extends FunSuite {
       targetGoalPropositions = States("B"),
       goalReached = _.has("B")
     )
-    val action = Action("some_action", _.has("A"), Set(_.add("C")))
+    val action = Action("some_action", _.has("A"), List(_.add("C")))
     val plan = stripsPlan(problem, Set(action))
     assert(
       plan.isEmpty,
@@ -378,9 +378,9 @@ class STRIPSTest extends FunSuite {
 
   test("stripsPlan should prefer zero-cost actions") {
     val actionFree =
-      Action("free_action", _.has("A"), Set(_.add("B")), cost = 0)
+      Action("free_action", _.has("A"), List(_.add("B")), cost = 0)
     val actionCostly =
-      Action("costly_action", _.has("A"), Set(_.add("B")), cost = 5)
+      Action("costly_action", _.has("A"), List(_.add("B")), cost = 5)
     val problem = Problem(
       initialStates = States("A"),
       targetGoalPropositions = States("B"),
@@ -396,19 +396,19 @@ class STRIPSTest extends FunSuite {
     val actionToIntermediate = Action(
       "to_intermediate",
       _.has("start"),
-      Set((s: States) => s.remove("start").add("intermediate")),
+      List((s: States) => s.remove("start").add("intermediate")),
       cost = 1
     )
     val actionFromIntermediateToGoal = Action(
       "intermediate_to_goal",
       _.has("intermediate"),
-      Set((s: States) => s.remove("intermediate").add("goal")),
+      List((s: States) => s.remove("intermediate").add("goal")),
       cost = 5
     ) // Total cost 6 via intermediate
     val actionDirectToGoal = Action(
       "direct_to_goal",
       _.has("start"),
-      Set((s: States) => s.remove("start").add("goal")),
+      List((s: States) => s.remove("start").add("goal")),
       cost = 3
     ) // Optimal
 
