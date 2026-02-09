@@ -1,6 +1,6 @@
 import scala.reflect.ClassTag
 
-case class Vector[A: ClassTag](
+class Vector[A: ClassTag](
     private val elements: Array[A],
     private val actualSize: Int
 ) {
@@ -80,5 +80,8 @@ case class Vector[A: ClassTag](
 }
 
 object Vector {
+  def apply[A: ClassTag](elements: Array[A], actualSize: Int): Vector[A] =
+    new Vector(elements, actualSize)
+
   def empty[A: ClassTag]: Vector[A] = Vector(Array.ofDim[A](8), 0)
 }

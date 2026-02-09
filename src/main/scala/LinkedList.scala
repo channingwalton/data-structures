@@ -2,7 +2,15 @@ sealed trait LL[+A]:
   def headOption: Option[A]
   def ::[S >: A](a: S): LL[S]
   def tail: LL[A]
-  def foldLeft[B](z: B)(f: (B, A) => B): B
+
+  def foldLeft[B](z: B)(f: (B, A) => B): B =
+    var acc = z
+    var current: LL[A] = this
+    while (current ne LLNil) {
+      acc = f(acc, current.headOption.get)
+      current = current.tail
+    }
+    acc
 
   def size: Int = foldLeft(0)((acc, _) => acc + 1)
 
@@ -18,7 +26,6 @@ case object LLNil extends LL[Nothing]:
   override def headOption: Option[Nothing] = None
   override def ::[S >: Nothing](a: S): LL[S] = LL(a)
   override def tail: LL[Nothing] = this
-  override def foldLeft[B](z: B)(f: (B, Nothing) => B): B = z
 
 case object LL:
 
@@ -26,7 +33,5 @@ case object LL:
     override def headOption: Option[A] = Some(a)
     override def ::[S >: A](b: S): LL[S] = Cons(b, this)
     override def tail: LL[A] = tailLL
-    override def foldLeft[B](z: B)(f: (B, A) => B): B =
-      tailLL.foldLeft(f(z, a))(f)
 
   def apply[A](a: A): LL[A] = Cons(a, LLNil)

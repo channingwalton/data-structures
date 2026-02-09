@@ -9,6 +9,7 @@ final class HashMap[K, V](
   private var keys: Array[AnyRef] = new Array[AnyRef](capacity)
   private var values: Array[AnyRef] = new Array[AnyRef](capacity)
   private var entries: Int = 0
+  private var rehashing: Boolean = false
 
   def isEmpty: Boolean = entries == 0
   def size: Int = entries
@@ -58,7 +59,9 @@ final class HashMap[K, V](
       values(pos) = null
       entries -= 1
       pos = (pos + 1) % capacity
+    rehashing = true
     toReinsert.foreach((k, v) => put(k, v))
+    rehashing = false
 
   def put(k: K, v: V): Option[V] =
     val pos = probe(k)
@@ -100,7 +103,7 @@ final class HashMap[K, V](
       result
 
   private def rebalance(): Unit =
-    if entries >= capacity * loadFactor then
+    if !rehashing && entries >= capacity * loadFactor then
       val oldKeys = keys
       val oldValues = values
       capacity = capacity * 2
