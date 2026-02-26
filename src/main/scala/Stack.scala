@@ -1,5 +1,5 @@
 // Mutable Stack
-final case class Stack[A]():
+final class Stack[A]:
 
   private var stack: LL[A] = LLNil
 

@@ -31,3 +31,4 @@ metals.sbt
 .idea_modules
 /.worksheet/
 .mcp.json
+/src/main/scala/.scala-build
