@@ -1,6 +1,25 @@
-import org.typelevel.scalacoptions.ScalacOptions
-
 val scala3Version = "3.8.1"
+
+val scala3ScalacOptions = Seq(
+  "-encoding",
+  "utf8",
+  "-deprecation",
+  "-feature",
+  "-unchecked",
+  "-language:experimental.macros",
+  "-language:higherKinds",
+  "-language:implicitConversions",
+  "-Xkind-projector",
+  "-Wvalue-discard",
+  "-Wnonunit-statement",
+  "-Wunused:implicits",
+  "-Wunused:explicits",
+  "-Wunused:imports",
+  "-Wunused:locals",
+  "-Wunused:params",
+  "-Wunused:privates",
+  "-java-output-version:21"
+)
 
 lazy val root = project
   .in(file("."))
@@ -18,10 +37,10 @@ lazy val root = project
     scalafixOnCompile := true,
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
-    tpolecatScalacOptions ++= Set(
-      ScalacOptions.other("-java-output-version:21")
-    ),
-    tpolecatExcludeOptions += ScalacOptions.fatalWarnings
+    scalacOptions ++= scala3ScalacOptions
   )
 
-addCommandAlias("commitCheck", "clean;test;scalafmtSbt;scalafmtAll;scalafixAll")
+addCommandAlias(
+  "commitCheck",
+  "clean;testFull;scalafmtSbt;scalafmtAll;scalafixAll"
+)
