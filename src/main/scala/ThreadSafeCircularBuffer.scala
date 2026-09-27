@@ -26,6 +26,7 @@ final class ThreadSafeCircularBuffer[A: ClassTag](val capacity: Int):
     if (currentSize == 0) None
     else {
       val item = buffer(front)
+      buffer(front) = null.asInstanceOf[A]
       front = (front + 1) % capacity
       currentSize -= 1
       Some(item)

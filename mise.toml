@@ -5,3 +5,22 @@ run = "mise tasks ls"
 [tasks.commit-check]
 description = "Compile, lint, and test"
 run = "sbt commitCheck"
+
+[tasks.compile]
+description = "Compile Scala sources"
+run = "sbt compile"
+
+[tasks.test]
+description = "Run tests, optionally filtering by suite name"
+usage = 'arg "[pattern]" help="Test suite name filter"'
+run = '''
+if [ -n "${usage_pattern:-}" ]; then
+  sbt "testOnly *${usage_pattern}*"
+else
+  sbt testFull
+fi
+'''
+
+[tasks.lint]
+description = "Format and lint Scala sources and build files"
+run = 'sbt "scalafmtSbt;scalafmtAll;scalafixAll"'

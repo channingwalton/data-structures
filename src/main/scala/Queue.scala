@@ -24,6 +24,7 @@ final class Queue[A: ClassTag](maxLength: Int):
     if empty then None
     else
       val res = queue(front)
+      queue(front) = null.asInstanceOf[A]
       front = (front + 1) % maxLength
       size -= 1
       Some(res)

@@ -1,4 +1,37 @@
 class VectorSuite extends munit.FunSuite {
+  test("iterator rejects next on empty and exhausted vectors") {
+    val vectors = List(
+      Vector.empty[Int],
+      Vector.empty[Int].append(42),
+      Vector(Array(42), 1)
+    )
+    vectors.foreach { vector =>
+      val it = vector.iterator
+      assertEquals(
+        it.toList,
+        (0 until vector.size).map(vector.get(_).get).toList
+      )
+      assert(!it.hasNext)
+      val _ = intercept[NoSuchElementException](it.next())
+      assert(!it.hasNext)
+      intercept[NoSuchElementException](it.next())
+    }
+  }
+
+  test("construction rejects sizes outside the backing array") {
+    val _ = intercept[IllegalArgumentException](Vector(Array(1), -1))
+    intercept[IllegalArgumentException](new Vector(Array(1), 2))
+  }
+
+  test("construction preserves values when the supplied array changes") {
+    val input = Array(1, 2)
+    val fromFactory = Vector(input, 2)
+    val fromConstructor = new Vector(input, 2)
+    input(0) = 99
+    assertEquals(fromFactory.iterator.toList, List(1, 2))
+    assertEquals(fromConstructor.iterator.toList, List(1, 2))
+  }
+
   test("empty vector") {
     val v = Vector.empty[Int]
     assert(v.isEmpty)

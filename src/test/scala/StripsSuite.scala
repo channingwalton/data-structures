@@ -1,6 +1,68 @@
 import munit.FunSuite
 
 class STRIPSTest extends FunSuite {
+  test("stripsPlan chooses a cheaper detour over an expensive direct goal") {
+    val direct =
+      Action("direct", _.has("start"), List(_ => States("goal")), cost = 5)
+    val detour =
+      Action("detour", _.has("start"), List(_ => States("middle")), cost = 1)
+    val finish =
+      Action("finish", _.has("middle"), List(_ => States("goal")), cost = 1)
+    val problem = Problem(States("start"), States("goal"), _.has("goal"))
+    val plan = stripsPlan(problem, Set(direct, detour, finish))
+    assertEquals(plan, List(detour, finish))
+  }
+
+  test("stripsPlan compares total costs without Int overflow") {
+    val direct =
+      Action("direct", _.has("start"), List(_ => States("goal")), cost = 100)
+    val detour =
+      Action("detour", _.has("start"), List(_ => States("middle")), cost = 2)
+    val finish = Action(
+      "finish",
+      _.has("middle"),
+      List(_ => States("goal")),
+      cost = Int.MaxValue
+    )
+    val problem = Problem(States("start"), States("goal"), _.has("goal"))
+    assertEquals(stripsPlan(problem, Set(direct, detour, finish)), List(direct))
+  }
+
+  test("stripsPlan rejects negative action costs") {
+    val action =
+      Action("negative", _ => true, List(_ => States("goal")), cost = -1)
+    val problem = Problem(States("start"), States("goal"), _.has("goal"))
+    intercept[IllegalArgumentException](stripsPlan(problem, Set(action)))
+  }
+
+  test(
+    "stripsPlan reports an exhausted search without claiming an iteration limit"
+  ) {
+    val output = new java.io.ByteArrayOutputStream
+    val problem = Problem(States("start"), States("goal"), _.has("goal"))
+    Console.withOut(output) {
+      assertEquals(stripsPlan(problem, Set.empty), List.empty[Action])
+    }
+    assertEquals(
+      output.toString.trim,
+      "Warning: STRIPS planning exhausted the state space without finding a solution."
+    )
+  }
+
+  test("stripsPlan reports the iteration limit when states remain unexplored") {
+    val output = new java.io.ByteArrayOutputStream
+    val problem = Problem(States("start"), States("goal"), _.has("goal"))
+    Console.withOut(output) {
+      assertEquals(
+        stripsPlan(problem, Set.empty, maxIterations = 0),
+        List.empty[Action]
+      )
+    }
+    assertEquals(
+      output.toString.trim,
+      "Warning: STRIPS planning reached iteration limit of 0 without finding a solution."
+    )
+  }
 
   test("getApplicableActions should return correct actions") {
     val state = States(Set("A", "B"))

@@ -1,4 +1,21 @@
 class QueueSuite extends munit.FunSuite:
+  test("dequeue releases the removed reference") {
+    val queue = Queue[AnyRef](2)
+    val removed = new Object
+    val remaining = new Object
+    assert(queue.enqueue(removed).isRight)
+    assert(queue.enqueue(remaining).isRight)
+    assertEquals(queue.dequeue(), Some(removed))
+
+    // Inspect storage to avoid depending on garbage collection timing.
+    val field = queue.getClass.getDeclaredField("queue")
+    field.setAccessible(true)
+    val storage = field.get(queue).asInstanceOf[Array[AnyRef]]
+    assert(!storage.exists(_ eq removed))
+    assertEquals(queue.dequeue(), Some(remaining))
+    assert(queue.empty)
+  }
+
   test("enqueue and dequeue") {
     val q = new Queue[Int](10)
     assert(q.empty)

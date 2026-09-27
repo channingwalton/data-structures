@@ -1,4 +1,21 @@
 class ThreadSafeCircularBufferSuite extends munit.FunSuite:
+  test("dequeue releases the removed reference") {
+    val buffer = ThreadSafeCircularBuffer[AnyRef](2)
+    val removed = new Object
+    val remaining = new Object
+    assert(buffer.enqueue(removed).isRight)
+    assert(buffer.enqueue(remaining).isRight)
+    assertEquals(buffer.dequeue(), Some(removed))
+
+    // Inspect storage to avoid depending on garbage collection timing.
+    val field = buffer.getClass.getDeclaredField("buffer")
+    field.setAccessible(true)
+    val storage = field.get(buffer).asInstanceOf[Array[AnyRef]]
+    assert(!storage.exists(_ eq removed))
+    assertEquals(buffer.dequeue(), Some(remaining))
+    assert(buffer.isEmpty)
+  }
+
   test("can construct buffer with valid capacity") {
     val buffer = ThreadSafeCircularBuffer[Int](10)
     assert(buffer.isEmpty)

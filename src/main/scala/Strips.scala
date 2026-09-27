@@ -35,10 +35,12 @@ def stripsPlan(
     actions: Set[Action],
     maxIterations: Int = 100000
 ): List[Action] = {
+  require(actions.forall(_.cost >= 0), "action costs must be non-negative")
+
   val actionsByPrecondition: Map[States => Boolean, Set[Action]] =
     actions.groupBy(_.applicable)
 
-  case class Node(state: States, plan: List[Action], cost: Int)
+  case class Node(state: States, plan: List[Action], cost: Long)
 
   def heuristic(state: States): Int = {
     val missingGoals = problem.targetGoalPropositions.difference(state).size
@@ -48,11 +50,12 @@ def stripsPlan(
     missingGoals * 10 - applicableActionGroups
   }
 
+  // The heuristic can overestimate cost, so use it only to break cost ties.
   val frontier = mutable.PriorityQueue.empty[Node](using
-    Ordering.by[Node, Int](n => -(n.cost + heuristic(n.state)))
+    Ordering.by[Node, (Long, Int)](n => (n.cost, heuristic(n.state))).reverse
   )
   val visited = mutable.HashSet[States]()
-  val costSoFar = mutable.HashMap[States, Int]()
+  val costSoFar = mutable.HashMap[States, Long]()
 
   frontier.enqueue(Node(problem.initialStates, Nil, 0))
   costSoFar(problem.initialStates) = 0
@@ -86,9 +89,14 @@ def stripsPlan(
     }
   }
 
-  println(
-    s"Warning: STRIPS planning reached iteration limit of $maxIterations without finding a solution."
-  )
+  if frontier.nonEmpty then
+    println(
+      s"Warning: STRIPS planning reached iteration limit of $maxIterations without finding a solution."
+    )
+  else
+    println(
+      "Warning: STRIPS planning exhausted the state space without finding a solution."
+    )
   List.empty
 }
 

@@ -36,7 +36,8 @@ final class HashMap[K, V](
     get(k).isDefined
 
   private def index(key: K): Int =
-    val h = key.hashCode() ^ (key.hashCode() >>> 16)
+    val hash = key.##
+    val h = hash ^ (hash >>> 16)
     (h & 0x7fffffff) % capacity
 
   def remove(k: K): Option[V] =

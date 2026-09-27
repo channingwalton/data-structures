@@ -1,4 +1,16 @@
 class HashMapSuite extends munit.FunSuite:
+  test("numerically equal keys share one entry across numeric types") {
+    val hm = HashMap.empty[AnyVal, String]
+    assertEquals(hm.put(1, "one"), None)
+    assertEquals(hm.get(1.0), Some("one"))
+    assert(hm.contains(1L))
+    assertEquals(hm.put(1.0f, "updated"), Some("one"))
+    assertEquals(hm.size, 1)
+    assertEquals(hm.keySet, Set[AnyVal](1))
+    assertEquals(hm.remove(1.0), Some("updated"))
+    assert(hm.isEmpty)
+  }
+
   test("ops") {
     val hm = HashMap.empty[String, Int]
     assert(hm.isEmpty)
