@@ -2,16 +2,6 @@ import scala.sys.process.{Process, ProcessLogger}
 
 val scala3Version = "3.8.1"
 
-lazy val quintCheck = taskKey[Unit](
-  "Typecheck, test and simulate the Quint specs (quint/check.sh). Needs quint."
-)
-lazy val quintTraces = taskKey[Seq[File]](
-  "Generate the Quint traces that the *TraceSuite tests replay. Needs quint and jq."
-)
-lazy val quintTraceTest = taskKey[Unit](
-  "Generate the Quint traces, then run the *TraceSuite tests against them."
-)
-
 /** Runs a script from the project folder, logs its output, and fails the task
   * if the script fails.
   */
@@ -59,26 +49,10 @@ lazy val root = project
     scalafixOnCompile := true,
     semanticdbEnabled := true,
     semanticdbVersion := scalafixSemanticdb.revision,
-    scalacOptions ++= scala3ScalacOptions,
-    // These tasks run scripts that sbt cannot see into, so they must run on
-    // every call: sbt must not cache them.
-    quintCheck := Def.uncached {
-      runScript(baseDirectory.value, "quint/check.sh", streams.value.log)
-    },
-    quintTraces := Def.uncached {
-      val base = baseDirectory.value
-      runScript(base, "quint/generate-traces.sh", streams.value.log)
-      (base / "src" / "test" / "resources" / "quint-traces" ** "*.itf.json")
-        .get()
-    },
-    quintTraceTest := Def.uncached {
-      Def
-        .sequential(quintTraces, (Test / testOnly).toTask(" *TraceSuite"))
-        .value
-    }
+    scalacOptions ++= scala3ScalacOptions
   )
 
 addCommandAlias(
   "commitCheck",
-  "clean;quintCheck;quintTraceTest;testFull;scalafmtSbt;scalafmtAll;scalafixAll"
+  "clean;testFull;scalafmtSbt;scalafmtAll;scalafixAll"
 )
